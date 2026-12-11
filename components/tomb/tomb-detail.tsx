@@ -328,7 +328,7 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
           </button>
         </div>
         <p className="reaction-message" role="status">{message}</p>
-        <div ref={captchaContainer} className="captcha-widget" aria-hidden="true" />
+        <div ref={captchaContainer} className="captcha-widget" />
       </section>
 
       {similar && similarCount > 0 && (

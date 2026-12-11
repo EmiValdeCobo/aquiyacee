@@ -1,6 +1,7 @@
 type TurnstileOptions = {
   sitekey: string;
-  size: 'invisible';
+  execution: 'execute';
+  appearance: 'interaction-only';
   callback: (token: string) => void;
   'error-callback': () => void;
   'expired-callback': () => void;
@@ -11,12 +12,14 @@ declare global {
     turnstile?: {
       render: (container: HTMLElement, options: TurnstileOptions) => string;
       execute: (widgetId: string) => void;
+      reset: (widgetId: string) => void;
       remove: (widgetId: string) => void;
     };
   }
 }
 
 let turnstileLoad: Promise<void> | undefined;
+const activeTokenRequests = new WeakMap<HTMLElement, Promise<string>>();
 
 export function loadTurnstile(): Promise<void> {
   if (typeof window === 'undefined') return Promise.reject(new Error('turnstile_unavailable'));
@@ -75,7 +78,11 @@ export function loadTurnstile(): Promise<void> {
 }
 
 export function requestTurnstileToken(container: HTMLElement, siteKey: string): Promise<string> {
-  return new Promise((resolve, reject) => {
+  if (activeTokenRequests.has(container)) {
+    return Promise.reject(new Error('turnstile_busy'));
+  }
+
+  const pending = new Promise<string>((resolve, reject) => {
     const turnstile = window.turnstile;
     if (!turnstile) {
       reject(new Error('turnstile_unavailable'));
@@ -90,22 +97,31 @@ export function requestTurnstileToken(container: HTMLElement, siteKey: string): 
       if (settled) return;
       settled = true;
       window.clearTimeout(timeout);
-      if (widgetId) {
-        try {
-          turnstile!.remove(widgetId);
-        } catch {
-          // Removing an expired widget is best-effort; the token result is unchanged.
+
+      const complete = () => {
+        if (widgetId) {
+          try {
+            if (error) turnstile!.reset(widgetId);
+            turnstile!.remove(widgetId);
+          } catch {
+            // Cleanup is best-effort; the token result is unchanged.
+          }
         }
-      }
-      if (error) reject(error);
-      else if (token) resolve(token);
-      else reject(new Error('turnstile_empty_token'));
+        if (error) reject(error);
+        else if (token) resolve(token);
+        else reject(new Error('turnstile_empty_token'));
+      };
+
+      // Let Turnstile finish its callback message before removing its iframe.
+      if (widgetId) window.setTimeout(complete, 0);
+      else complete();
     }
 
     try {
       widgetId = turnstile.render(container, {
         sitekey: siteKey,
-        size: 'invisible',
+        execution: 'execute',
+        appearance: 'interaction-only',
         callback: (token) => finish(undefined, token),
         'error-callback': () => finish(new Error('turnstile_failed')),
         'expired-callback': () => finish(new Error('turnstile_expired')),
@@ -115,4 +131,10 @@ export function requestTurnstileToken(container: HTMLElement, siteKey: string): 
       finish(new Error('turnstile_failed'));
     }
   });
+  activeTokenRequests.set(container, pending);
+  const clearRequest = () => {
+    if (activeTokenRequests.get(container) === pending) activeTokenRequests.delete(container);
+  };
+  void pending.then(clearRequest, clearRequest);
+  return pending;
 }

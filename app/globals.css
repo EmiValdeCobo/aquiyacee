@@ -820,11 +820,10 @@ main {
 }
 
 .captcha-widget {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 12px;
 }
 
 @media (max-width: 560px) {

@@ -54,6 +54,7 @@
     "fields": {
       "projectName": "Nombre del proyecto",
       "githubUsername": "Usuario de GitHub",
+      "githubUsernameHint": "Lo rellenaremos desde GitHub si has iniciado sesión.",
       "description": "¿Qué hacía?",
       "deathCause": "¿Por qué se detuvo?",
       "deathNote": "Un poco más sobre lo que pasó (opcional)",
