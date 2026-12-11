@@ -9,7 +9,9 @@
     "bury": "Bury a project",
     "mine": "My graves",
     "language": "Language",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "localeEnglish": "EN, English",
+    "localeSpanish": "ES, Spanish"
   },
   "Graveyard": {
     "title": "Here lie the projects that didn't make it.",

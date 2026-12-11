@@ -9,7 +9,9 @@
     "bury": "Enterrar un proyecto",
     "mine": "Mis tumbas",
     "language": "Idioma",
-    "skip": "Saltar al contenido"
+    "skip": "Saltar al contenido",
+    "localeEnglish": "EN, inglés",
+    "localeSpanish": "ES, español"
   },
   "Graveyard": {
     "title": "Aquí yacen los proyectos que no llegaron a despegar.",
