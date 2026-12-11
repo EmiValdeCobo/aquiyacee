@@ -28,8 +28,9 @@ const PALETTES = {
 
 const NIGHT = "#0F1115";
 const BONE = "#ECE8E1";
-const ASH = "#A29E96";
 const CANDLE = "#F2B35B";
+const FLOWER = "#D9A3B6";
+const CREAM_FLOWER = "#E9DDBE";
 
 const COPY = {
   en: {
@@ -120,17 +121,183 @@ const h = React.createElement;
 function candle(scale: number) {
   return h(
     "div",
-    { style: { display: "flex", flexDirection: "column", alignItems: "center" } },
+    {
+      style: {
+        position: "relative",
+        display: "flex",
+        width: 92 * scale,
+        height: 166 * scale,
+        alignItems: "flex-end",
+        justifyContent: "center",
+      },
+    },
     h("div", {
       style: {
-        width: 18 * scale,
-        height: 30 * scale,
-        background: CANDLE,
-        borderRadius: `${9 * scale}px ${9 * scale}px ${9 * scale}px ${9 * scale}px`,
+        position: "absolute",
+        left: 8 * scale,
+        top: 0,
+        width: 76 * scale,
+        height: 76 * scale,
+        borderRadius: "50%",
+        background: "rgba(242,179,91,0.16)",
       },
     }),
-    h("div", { style: { width: 26 * scale, height: 56 * scale, background: BONE, marginTop: 6 * scale } }),
+    h("div", {
+      style: {
+        position: "absolute",
+        left: 37 * scale,
+        top: 13 * scale,
+        width: 19 * scale,
+        height: 35 * scale,
+        background: "linear-gradient(180deg,#FFF1BD 0%,#F2B35B 88%)",
+        borderRadius: "55% 55% 48% 48%",
+      },
+    }),
+    h("div", {
+      style: {
+        position: "absolute",
+        left: 43 * scale,
+        top: 34 * scale,
+        width: 7 * scale,
+        height: 14 * scale,
+        background: "#FFF8DD",
+        borderRadius: "50%",
+      },
+    }),
+    h("div", {
+      style: {
+        position: "absolute",
+        left: 31 * scale,
+        bottom: 13 * scale,
+        width: 31 * scale,
+        height: 91 * scale,
+        background: "linear-gradient(90deg,#C9C4B8 0%,#F0ECE2 35%,#D8D2C4 100%)",
+        borderRadius: "8px 8px 5px 5px",
+        border: "1px solid rgba(15,17,21,0.22)",
+      },
+    }),
+    h("div", {
+      style: {
+        position: "absolute",
+        left: 23 * scale,
+        bottom: 5 * scale,
+        width: 47 * scale,
+        height: 12 * scale,
+        background: "#75806D",
+        borderRadius: "50%",
+      },
+    }),
   );
+}
+
+function flower(scale: number, petalColor: string) {
+  return h(
+    "svg",
+    { width: 58 * scale, height: 78 * scale, viewBox: "0 0 58 78", style: { position: "relative", overflow: "visible" } },
+    h("path", { d: "M29 31 C27 44 32 57 29 74", fill: "none", stroke: "#718A5A", strokeWidth: 3, strokeLinecap: "round" }),
+    h("path", { d: "M29 52 C20 43 16 47 19 54 C23 59 27 57 29 56", fill: "#829967" }),
+    h("circle", { cx: 29, cy: 13, r: 9, fill: petalColor }),
+    h("circle", { cx: 42, cy: 23, r: 9, fill: petalColor }),
+    h("circle", { cx: 37, cy: 38, r: 9, fill: petalColor }),
+    h("circle", { cx: 21, cy: 38, r: 9, fill: petalColor }),
+    h("circle", { cx: 16, cy: 23, r: 9, fill: petalColor }),
+    h("circle", { cx: 29, cy: 26, r: 7, fill: "#E9BB69" }),
+  );
+}
+
+function distantGrave(key: string, left: number, bottom: number, width: number, height: number) {
+  return h("div", {
+    key,
+    style: {
+      position: "absolute",
+      left,
+      bottom,
+      width,
+      height,
+      border: "3px solid rgba(185,196,169,0.2)",
+      borderRadius: `${width / 2}px ${width / 2}px 8px 8px`,
+      background: "linear-gradient(145deg,rgba(167,183,151,0.18),rgba(47,68,53,0.25))",
+    },
+  });
+}
+
+function grassBlades(story: boolean) {
+  const specs = story
+    ? [[42, 120, 34], [104, 220, 24], [178, 80, 38], [271, 160, 25], [362, 65, 31], [457, 185, 28], [548, 92, 36], [650, 190, 26], [742, 76, 34], [834, 172, 29], [924, 95, 38], [1012, 205, 24]]
+    : [[25, 90, 27], [142, 120, 20], [268, 63, 31], [404, 107, 25], [532, 54, 28], [674, 116, 22], [810, 70, 32], [948, 125, 24], [1082, 58, 29], [1171, 96, 22]];
+  return specs.map(([left, bottom, height], index) => h("div", {
+    key: `grass-${index}`,
+    style: {
+      position: "absolute",
+      left,
+      bottom,
+      width: 7,
+      height,
+      background: index % 2 ? "#637E50" : "#78945E",
+      borderRadius: "100% 0 100% 0",
+      transform: index % 2 ? "rotate(22deg)" : "rotate(-18deg)",
+      opacity: 0.8,
+    },
+  }));
+}
+
+function sceneBackdrop(story: boolean) {
+  const stars = story
+    ? [[92, 188], [252, 116], [416, 202], [620, 132], [806, 210], [980, 115], [181, 350], [898, 390]]
+    : [[86, 72], [254, 42], [496, 96], [706, 51], [1010, 118], [1118, 63]];
+  const groundHeight = story ? 880 : 350;
+  const groundWidth = story ? 1320 : 1450;
+  return [
+    h("div", {
+      key: "sky",
+      style: {
+        position: "absolute", left: 0, top: 0, width: "100%", height: "100%",
+        background: "linear-gradient(180deg,#111C18 0%,#1A2C22 37%,#294234 70%,#20382A 100%)",
+      },
+    }),
+    h("div", {
+      key: "moon-halo",
+      style: {
+        position: "absolute", right: story ? 55 : 170, top: story ? 95 : -105,
+        width: story ? 400 : 290, height: story ? 400 : 290, borderRadius: "50%",
+        background: "rgba(177,195,157,0.08)",
+      },
+    }),
+    h("div", {
+      key: "moon",
+      style: {
+        position: "absolute", right: story ? 177 : 270, top: story ? 215 : -15,
+        width: story ? 130 : 86, height: story ? 130 : 86, borderRadius: "50%",
+        background: "#B6C09C", opacity: 0.72,
+      },
+    }),
+    ...stars.map(([left, top], index) => h("div", {
+      key: `star-${index}`,
+      style: {
+        position: "absolute", left, top, width: index % 3 === 0 ? 8 : 5, height: index % 3 === 0 ? 8 : 5,
+        borderRadius: "50%", background: "#E8E4CC", opacity: index % 2 ? 0.42 : 0.65,
+      },
+    })),
+    h("div", {
+      key: "back-hill",
+      style: {
+        position: "absolute", left: story ? -145 : -100, bottom: story ? 330 : 100,
+        width: story ? 1370 : 1410, height: story ? 570 : 300,
+        borderRadius: "50% 50% 0 0 / 35% 35% 0 0",
+        background: "linear-gradient(180deg,#304B39 0%,#263F30 100%)",
+      },
+    }),
+    distantGrave("grave-far-left", story ? 76 : 660, story ? 430 : 146, story ? 104 : 70, story ? 210 : 160),
+    distantGrave("grave-far-right", story ? 900 : 1050, story ? 470 : 130, story ? 82 : 54, story ? 170 : 130),
+    h("div", {
+      key: "lawn",
+      style: {
+        position: "absolute", left: story ? -120 : -130, bottom: story ? -130 : -100,
+        width: groundWidth, height: groundHeight, borderRadius: "50% 50% 0 0 / 17% 17% 0 0",
+        background: "linear-gradient(180deg,#466141 0%,#304A35 28%,#20382B 100%)",
+      },
+    }),
+  ];
 }
 
 function card(t: CardTomb, kind: ShareKind, locale: Locale, hasFonts: (n: string) => boolean) {
@@ -150,10 +317,10 @@ function card(t: CardTomb, kind: ShareKind, locale: Locale, hasFonts: (n: string
     timeZone: "UTC",
   }).format(new Date(t.created_at));
 
-  const stoneW = story ? (t.design === "obelisk" ? 560 : t.design === "slab" ? 900 : 760) : t.design === "slab" ? 620 : 460;
-  const stoneH = story ? (t.design === "slab" ? 900 : 1180) : 520;
-  const nameSize = story ? 84 : 52;
-  const bodySize = story ? 40 : 24;
+  const stoneW = story ? (t.design === "obelisk" ? 540 : t.design === "slab" ? 850 : 720) : t.design === "slab" ? 550 : 420;
+  const stoneH = story ? (t.design === "slab" ? 840 : 970) : t.design === "slab" ? 450 : 500;
+  const nameSize = story ? 72 : 45;
+  const bodySize = story ? 32 : 22;
   const epitaph = clip(t.memorable ?? t.description, story ? 160 : 90);
 
   const stone = h(
@@ -166,8 +333,8 @@ function card(t: CardTomb, kind: ShareKind, locale: Locale, hasFonts: (n: string
         justifyContent: "center",
         width: stoneW,
         height: stoneH,
-        padding: story ? 64 : 32,
-        background: pal.stone,
+        padding: story ? 54 : 26,
+        background: `linear-gradient(145deg,${pal.border} 0%,${pal.stone} 28%,${pal.stone} 100%)`,
         color: pal.text,
         border: `${story ? 8 : 5}px solid ${pal.border}`,
         ...stoneShapeStyle(t.design, stoneW),
@@ -175,7 +342,7 @@ function card(t: CardTomb, kind: ShareKind, locale: Locale, hasFonts: (n: string
         fontFamily: engrave,
       },
     },
-    h("div", { style: { fontSize: bodySize, opacity: 0.85, marginBottom: story ? 24 : 10 } }, copy.hereLies),
+    h("div", { style: { fontSize: bodySize, opacity: 0.85, marginBottom: story ? 22 : 10 } }, copy.hereLies),
     h(
       "div",
       { style: { fontSize: nameSize, fontWeight: 600, lineHeight: 1.1, maxWidth: stoneW - 80 } },
@@ -183,7 +350,7 @@ function card(t: CardTomb, kind: ShareKind, locale: Locale, hasFonts: (n: string
     ),
     h(
       "div",
-      { style: { display: "flex", fontSize: bodySize, marginTop: story ? 28 : 12, fontFamily: sans } },
+      { style: { display: "flex", fontSize: bodySize, marginTop: story ? 24 : 12, fontFamily: sans } },
       `@${t.github_username}${t.github_verified ? ` · ${copy.verified}` : ""}`,
     ),
     epitaph
@@ -193,7 +360,7 @@ function card(t: CardTomb, kind: ShareKind, locale: Locale, hasFonts: (n: string
           style: {
             fontSize: bodySize,
             fontStyle: "italic",
-            marginTop: story ? 40 : 14,
+            marginTop: story ? 30 : 14,
             lineHeight: 1.3,
             maxWidth: stoneW - 120,
           },
@@ -203,50 +370,81 @@ function card(t: CardTomb, kind: ShareKind, locale: Locale, hasFonts: (n: string
       : null,
     h(
       "div",
-      { style: { fontSize: story ? 32 : 20, marginTop: story ? 40 : 14, opacity: 0.85, fontFamily: sans } },
+      { style: { fontSize: story ? 28 : 19, marginTop: story ? 30 : 14, opacity: 0.85, fontFamily: sans } },
       copy.buried(date),
     ),
   );
 
-  const footer = h(
-    "div",
-    {
+  const placements = story
+    ? [
+      ["candle-left", 122, 1288, candle(1.28)],
+      ["candle-right", 868, 1308, candle(1.2)],
+      ["flower-left", 225, 1392, flower(1.42, FLOWER)],
+      ["flower-right", 762, 1405, flower(1.35, CREAM_FLOWER)],
+      ["flower-center", 504, 1465, flower(1.05, FLOWER)],
+    ] as const
+    : [
+      ["candle-left", 304, 420, candle(0.88)],
+      ["candle-right", 448, 438, candle(0.78)],
+      ["flower-left", 205, 470, flower(0.9, FLOWER)],
+      ["flower-right", 510, 478, flower(0.84, CREAM_FLOWER)],
+    ] as const;
+
+  const stonePlacement: React.CSSProperties = story
+    ? { position: "absolute", left: 0, top: 245, width: "100%", display: "flex", justifyContent: "center" }
+    : { position: "absolute", left: 54, top: 24 };
+  const brand = story
+    ? h("div", {
       style: {
-        display: "flex",
-        flexDirection: story ? "column" : "row",
-        alignItems: "center",
-        gap: story ? 12 : 24,
-        color: ASH,
-        fontSize: story ? 36 : 22,
-        fontFamily: sans,
+        position: "absolute", top: 92, left: 0, width: "100%", textAlign: "center",
+        color: "#D6DDC9", opacity: 0.88, fontSize: 28, letterSpacing: "5px", fontFamily: sans,
+      },
+    }, "AQUÍ YACE")
+    : h("div", {
+      style: {
+        position: "absolute", top: 120, left: 620, width: 500, color: CANDLE,
+        fontSize: 24, letterSpacing: "4px", fontFamily: sans,
+      },
+    }, "AQUÍ YACE");
+  const message = story
+    ? h("div", {
+      style: {
+        position: "absolute", left: 50, bottom: 82, width: 980, display: "flex",
+        flexDirection: "column", alignItems: "center", gap: 14, textAlign: "center",
+        color: BONE, fontSize: 30, fontFamily: sans,
       },
     },
-    h("div", { style: { color: BONE } }, copy.tagline),
-    h("div", null, `aquiyace · ${t.slug}`),
-  );
+    h("div", null, copy.tagline),
+    h("div", { style: { color: "#C1C7B9", opacity: 0.8, fontSize: 21 } }, `aquiyace · ${t.slug}`))
+    : h("div", {
+      style: {
+        position: "absolute", top: 176, left: 620, width: 510, display: "flex",
+        flexDirection: "column", gap: 24, color: BONE, fontFamily: sans,
+      },
+    },
+    h("div", { style: { fontSize: 34, lineHeight: 1.25 } }, copy.tagline),
+    h("div", { style: { color: "#C1C7B9", opacity: 0.82, fontSize: 22 } }, `aquiyace · ${t.slug}`));
 
   return h(
     "div",
     {
       style: {
+        position: "relative",
         width: "100%",
         height: "100%",
-        display: "flex",
-        flexDirection: story ? "column" : "row",
-        alignItems: "center",
-        justifyContent: story ? "space-between" : "space-around",
+        overflow: "hidden",
         background: NIGHT,
-        padding: story ? 60 : 40,
       },
     },
-    story ? null : candle(1),
-    h(
-      "div",
-      { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: story ? 48 : 20 } },
-      stone,
-      story ? h("div", { style: { display: "flex", gap: 80 } }, candle(1.6), candle(1.6)) : null,
-    ),
-    footer,
+    ...sceneBackdrop(story),
+    h("div", { style: stonePlacement }, stone),
+    ...placements.map(([key, left, top, item]) => h("div", {
+      key,
+      style: { position: "absolute", left, top },
+    }, item)),
+    ...grassBlades(story),
+    brand,
+    message,
   );
 }
 
