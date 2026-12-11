@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { GitHubAuthButton } from '@/components/ui/github-auth-button';
@@ -8,7 +8,6 @@ import { Constants } from '@/lib/database.types';
 import { createClient } from '@/lib/supabase/client';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
 import { commentCreateSchema } from '@/supabase/functions/_shared/schemas.ts';
-import { loadTurnstile, requestTurnstileToken } from '@/lib/turnstile';
 import { ShareTombButton } from './share-tomb-button';
 import {
   PUBLIC_COMMENT_COLUMNS,
@@ -73,7 +72,9 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
   const [message, setMessage] = useState('');
   const [commentMessage, setCommentMessage] = useState('');
   const [commentErrors, setCommentErrors] = useState<CommentFieldErrors>({});
-  const captchaContainer = useRef<HTMLDivElement>(null);
+  const [needsReactionAuth, setNeedsReactionAuth] = useState(false);
+  const [needsCommentAuth, setNeedsCommentAuth] = useState(false);
+  const [authNextPath, setAuthNextPath] = useState(`/t/${initialTomb.slug}`);
   const similarCount = tomb && similar
     ? Math.max(0, similar.similar_count + tomb.same_idea_count - initialTomb.same_idea_count)
     : 0;
@@ -154,16 +155,11 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
-      if (!sessionData.session) {
-        const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-        if (!siteKey || !captchaContainer.current) {
-          setMessage(interactions('captchaUnavailable'));
-          return;
-        }
-        await loadTurnstile();
-        const captchaToken = await requestTurnstileToken(captchaContainer.current, siteKey);
-        const { error } = await supabase.auth.signInAnonymously({ options: { captchaToken } });
-        if (error) throw error;
+      if (!sessionData.session || sessionData.session.user.is_anonymous) {
+        setNeedsReactionAuth(true);
+        setAuthNextPath(`${window.location.pathname}${window.location.search}`);
+        setMessage(interactions('signInRequired'));
+        return;
       }
 
       const { data, error } = await supabase.rpc('react', {
@@ -188,7 +184,13 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
         const noun = kind === 'candle' ? interactions('candleNoun') : interactions('flowerNoun');
         setMessage(interactions('alreadyReacted', { kind: noun }));
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && /auth_required|permanent_session_required/.test(error.message)) {
+        setNeedsReactionAuth(true);
+        setAuthNextPath(`${window.location.pathname}${window.location.search}`);
+        setMessage(interactions('signInRequired'));
+        return;
+      }
       setMessage(interactions('reactionFailed'));
     } finally {
       setBusy(null);
@@ -227,24 +229,11 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
-      if (!sessionData.session) {
-        const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-        if (!siteKey || !captchaContainer.current) {
-          setCommentMessage(commentsText('captchaUnavailable'));
-          return;
-        }
-        try {
-          await loadTurnstile();
-          const captchaToken = await requestTurnstileToken(captchaContainer.current, siteKey);
-          const { error } = await supabase.auth.signInAnonymously({ options: { captchaToken } });
-          if (error) {
-            setCommentMessage(commentsText('captchaUnavailable'));
-            return;
-          }
-        } catch {
-          setCommentMessage(commentsText('captchaUnavailable'));
-          return;
-        }
+      if (!sessionData.session || sessionData.session.user.is_anonymous) {
+        setNeedsCommentAuth(true);
+        setAuthNextPath(`${window.location.pathname}${window.location.search}`);
+        setCommentMessage(commentsText('signInRequired'));
+        return;
       }
 
       const { data, error } = await supabase.functions.invoke('comment', { body: parsed.data });
@@ -273,6 +262,12 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
         }
         if (result.code === 'errors.not_found') {
           setCommentMessage(commentsText('notFound'));
+          return;
+        }
+        if (result.code === 'errors.unauthorized') {
+          setNeedsCommentAuth(true);
+          setAuthNextPath(`${window.location.pathname}${window.location.search}`);
+          setCommentMessage(commentsText('signInRequired'));
           return;
         }
         throw error;
@@ -335,7 +330,7 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
           </button>
         </div>
         <p className="reaction-message" role="status">{message}</p>
-        <div ref={captchaContainer} className="captcha-widget" />
+        {needsReactionAuth && <GitHubAuthButton nextPath={authNextPath} />}
       </section>
 
       {similar && similarCount > 0 && (
@@ -398,6 +393,7 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
             {busy === 'comment' ? commentsText('sending') : commentsText('submit')}
           </button>
           <p className="comment-message" role="status" aria-live="polite">{commentMessage}</p>
+          {needsCommentAuth && <GitHubAuthButton nextPath={authNextPath} />}
         </form>
         {comments.length === 0 ? (
           <p>{t('noMessages')}</p>

@@ -1,4 +1,4 @@
-// POST /functions/v1/comment  leave an encouragement message (any session).
+// POST /functions/v1/comment  leave an encouragement message (permanent account).
 import { json, readJson, serve } from "../_shared/http.ts";
 import { fromPostgrestError, HttpError } from "../_shared/errors.ts";
 import { commentCreateSchema, issuePaths } from "../_shared/schemas.ts";
@@ -14,6 +14,7 @@ const WINDOW_MS = 10 * 60 * 1000;
 
 serve("comment", ["POST"], async (req) => {
   const [caller, raw] = await Promise.all([requireCaller(req), readJson(req, MAX_BODY)]);
+  if (caller.isAnonymous) throw new HttpError("errors.unauthorized");
 
   const parsed = commentCreateSchema.safeParse(raw);
   if (!parsed.success) throw new HttpError("errors.validation", issuePaths(parsed.error));
