@@ -114,7 +114,7 @@ Mantén `.env.example` con los nombres y sin valores.
 
 ## 4. Commits, ramas y push
 
-Repositorio: `https://github.com/EmiValdeCobo/aquiyace.git`
+Repositorio: `https://github.com/EmiValdeCobo/aquiyacee.git`
 
 - **Ramas**: una por hito, `h<n>-<tema>` (por ejemplo `h2-create-tomb`). `main` siempre debe compilar y desplegarse. Al cerrar el hito, PR a `main`.
 - **Commits**: Conventional Commits, en inglés, en imperativo, ≤ 72 caracteres en el asunto. Cuerpo opcional con el porqué.
