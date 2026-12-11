@@ -32,7 +32,6 @@ Deno.test("tomb schema: rejects bad values and unknown keys", () => {
       { project_name: "bad\u0007name" },
       { github_username: "-bad" },
       { github_username: "a--b" },
-      { design: "cross" },
       { palette: "red" },
       { death_cause: "murder" },
       { repo_url: "https://gitlab.com/a/b" },

@@ -6,7 +6,7 @@ export interface CardTomb {
   memorable: string | null;
   github_username: string;
   github_verified: boolean;
-  design: "classic" | "slab" | "obelisk" | "pixel";
+  design: "arch" | "cross" | "celtic" | "old" | "obelisk" | "gothic" | "slab" | "classic" | "pixel";
   palette: "granite" | "marble" | "sandstone" | "slate" | "moss" | "dusk";
   created_at: string;
 }

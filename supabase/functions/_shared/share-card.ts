@@ -88,16 +88,30 @@ function clip(text: string | null, max: number): string | null {
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 }
 
-function stoneRadius(design: CardTomb["design"], w: number): string {
+type StoneShapeStyle = { borderRadius?: string; clipPath?: string; transform?: string };
+
+function stoneShapeStyle(design: CardTomb["design"]): StoneShapeStyle {
   switch (design) {
+    case "arch":
     case "classic":
-      return `${w / 2}px ${w / 2}px 12px 12px`;
+      return { borderRadius: `${w / 2}px ${w / 2}px 12px 12px` };
+    case "cross":
+    case "celtic":
+      return {
+        clipPath: "polygon(39% 0,61% 0,61% 31%,95% 31%,95% 51%,61% 51%,61% 61%,78% 61%,78% 100%,22% 100%,22% 61%,39% 61%,39% 51%,5% 51%,5% 31%,39% 31%)",
+      };
+    case "gothic":
+      return { clipPath: "polygon(50% 0,100% 31%,100% 100%,0 100%,0 31%)" };
+    case "old":
+      return { borderRadius: "48% 44% 46% 43% / 24% 20% 8% 9%", transform: "rotate(-3deg)" };
     case "obelisk":
-      return `${w / 3}px ${w / 3}px 8px 8px`;
+      return { clipPath: "polygon(50% 0,100% 28%,100% 100%,0 100%,0 28%)" };
     case "pixel":
-      return "0px";
+      return { borderRadius: "0px" };
+    case "slab":
+      return { borderRadius: "10px" };
     default:
-      return "18px";
+      return { borderRadius: "18px" };
   }
 }
 
@@ -156,7 +170,7 @@ function card(t: CardTomb, kind: ShareKind, locale: Locale, hasFonts: (n: string
         background: pal.stone,
         color: pal.text,
         border: `${story ? 8 : 5}px solid ${pal.border}`,
-        borderRadius: stoneRadius(t.design, stoneW),
+        ...stoneShapeStyle(t.design),
         textAlign: "center",
         fontFamily: engrave,
       },

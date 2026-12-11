@@ -12,13 +12,39 @@
     "skip": "Saltar al contenido"
   },
   "Graveyard": {
-    "title": "Aquí yacen las ideas que esperan a alguien.",
-    "lead": "Apps, startups y proyectos personales que dejaron de lanzarse. Enciende una vela por los que recuerdas.",
+    "title": "Aquí yacen los proyectos que no llegaron a despegar.",
+    "lead": "Cada proyecto tuvo su momento. Deja una luz por los que aún recuerdas.",
     "empty": "Todavía no hay tumbas. Sé la primera persona en dar descanso a un proyecto.",
     "emptyAction": "Enterrar un proyecto",
-    "list": "Tumbas recientes",
+    "list": "El cementerio",
     "loadError": "No pudimos cargar el cementerio. Inténtalo de nuevo.",
-    "unavailable": "El cementerio espera su conexión con Supabase."
+    "unavailable": "El cementerio espera su conexión con Supabase.",
+    "searchLabel": "Buscar en el cementerio",
+    "searchPlaceholder": "Busca un proyecto o @usuario",
+    "filters": "Filtros",
+    "sortLabel": "Ordenar tumbas",
+    "sort": {
+      "candles": "Más velas",
+      "flowers": "Más flores",
+      "recent": "Recién enterradas",
+      "oldest": "Desde hace más tiempo"
+    },
+    "viewLabel": "Elegir vista",
+    "view": {
+      "grid": "Vista en cuadrícula",
+      "compact": "Vista compacta",
+      "list": "Vista en lista"
+    },
+    "filterCause": "Causa de muerte",
+    "allCauses": "Cualquier causa",
+    "filterDesign": "Forma de la lápida",
+    "allDesigns": "Cualquier forma",
+    "filterYear": "Año de entierro",
+    "allYears": "Cualquier año",
+    "showGraves": "{count, plural, one {Mostrar # tumba} other {Mostrar # tumbas}}",
+    "resultCount": "{visible} de {total} tumbas",
+    "noResults": "Ninguna tumba coincide con la búsqueda o los filtros.",
+    "clearFilters": "Limpiar búsqueda y filtros"
   },
   "Bury": {
     "title": "Dar descanso a un proyecto",
@@ -99,6 +125,11 @@
   },
   "Tomb": {
     "design": {
+      "arch": "Arco clásico",
+      "cross": "Cruz",
+      "celtic": "Cruz celta",
+      "old": "Antigua",
+      "gothic": "Gótica",
       "classic": "Clásica",
       "slab": "Losa",
       "obelisk": "Obelisco",
@@ -113,6 +144,8 @@
       "dusk": "Atardecer"
     },
     "verified": "verificado",
+    "visit": "Visitar la tumba de {name}",
+    "killedBy": "Lo mató",
     "cause": "Causa",
     "offerings": "Mensajes y ofrendas",
     "candles": "{count, plural, one {# vela} other {# velas}}",
@@ -144,6 +177,8 @@
     "counts": "{candles, plural, one {# vela} other {# velas}} y {flowers, plural, one {# flor} other {# flores}}",
     "candle": "Enciende una vela",
     "flower": "Deja una flor",
+    "candleAccessible": "Enciende una vela por {name}. {count, plural, one {Hay # vela} other {Hay # velas}}",
+    "flowerAccessible": "Deja una flor por {name}. {count, plural, one {Hay # flor} other {Hay # flores}}",
     "candleNoun": "vela",
     "flowerNoun": "flor",
     "working": "Un momento…",

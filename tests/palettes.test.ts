@@ -17,9 +17,15 @@ function readTokens(): Record<string, string> {
 function readPalette(name: string): Record<string, string> {
   const css = readFileSync(join(__dirname, '..', 'app', 'globals.css'), 'utf8');
   const rule = new RegExp(`\\.palette-${name}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+  const root = /:root\s*\{([\s\S]*?)\}/.exec(css)?.[1] ?? '';
+  const rootTokens = new Map<string, string>();
+  for (const match of root.matchAll(/--([\w-]+)\s*:\s*(#[0-9a-fA-F]{6})\b/g)) {
+    if (match[1] && match[2]) rootTokens.set(match[1], match[2]);
+  }
   const colors: Record<string, string> = {};
-  for (const match of rule.matchAll(/--grave-(stone|engrave|edge)\s*:\s*(#[0-9a-fA-F]{6})/g)) {
-    if (match[1] && match[2]) colors[match[1]] = match[2];
+  for (const match of rule.matchAll(/--grave-(stone|engrave|edge)\s*:\s*(#[0-9a-fA-F]{6}|var\(--([\w-]+)\))/g)) {
+    const value = match[2]?.startsWith('var(') ? rootTokens.get(match[3] ?? '') : match[2];
+    if (match[1] && value) colors[match[1]] = value;
   }
   return colors;
 }
