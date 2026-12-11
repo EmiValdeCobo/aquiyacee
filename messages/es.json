@@ -108,6 +108,11 @@
   "Share": {
     "button": "Preparar imagen para historias",
     "working": "Preparando la imagen para historias…",
+    "captionLabel": "Texto de la publicación",
+    "captionTemplate": "Una idea puede esperar otra temporada. Visita «{name}» en Aquí Yace y deja un poco de luz: {url}",
+    "copyPost": "Copiar publicación",
+    "postCopied": "Se copió la publicación con el enlace a esta tumba.",
+    "postCopyFailed": "No pudimos copiar la publicación. Selecciona y copia el texto de arriba.",
     "shareImage": "Compartir imagen",
     "shareAccessible": "Compartir la imagen para historias de {name}",
     "sharing": "Abriendo opciones para compartir…",
@@ -121,6 +126,13 @@
     "copied": "Se copió el enlace de la tumba.",
     "copyFailed": "No pudimos copiar el enlace. Puedes copiarlo desde el enlace de abajo.",
     "failed": "No pudimos preparar la imagen para historias. Inténtalo de nuevo."
+  },
+  "Profile": {
+    "title": "Cementerio de @{username}",
+    "lead": "Proyectos públicos compartidos bajo este nombre de GitHub verificado.",
+    "list": "Tumbas conectadas a @{username}",
+    "loadError": "No pudimos cargar este cementerio ahora. Inténtalo de nuevo.",
+    "back": "Volver al cementerio"
   },
   "Me": {
     "title": "Mis tumbas",

@@ -1,0 +1,36 @@
+.ghostReveal {
+  opacity: 0;
+  translate: 0 5px;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 180ms ease-out, translate 220ms ease-out;
+}
+
+.ghostBody {
+  fill: var(--wax);
+  stroke: rgba(24, 38, 26, 0.72);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.ghostFace {
+  fill: var(--grass-deep);
+  stroke: none;
+  stroke-width: 0;
+}
+
+:global(.tomb-card-stone-link:hover) .ghostReveal,
+:global(.tomb-card-stone-link:focus-visible) .ghostReveal,
+:global(.tomb-card-detail:hover) .ghostReveal,
+:global(.tomb-card-detail:focus-within) .ghostReveal,
+:global(.my-tombs-list > li:hover) .ghostReveal,
+:global(.my-tombs-list > li:focus-within) .ghostReveal {
+  opacity: 0.96;
+  translate: 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghostReveal {
+    transition: none;
+  }
+}

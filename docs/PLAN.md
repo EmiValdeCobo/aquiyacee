@@ -16,14 +16,15 @@
 |---|---|
 | Tumbas | Crear tumba sin cuenta: nombre, usuario de GitHub, descripción breve, causa de muerte (obligatoria, con nota opcional), lo memorable del proyecto (opcional), URL de repositorio (opcional), URL hosteada (opcional), siete diseños de lápida y paleta. El cementerio permite buscar por proyecto o usuario, filtrar por causa, diseño y año de entierro, ordenar por ofrendas o fecha, y cambiar entre cuadrícula, cuadrícula compacta y lista. Insignias "Código en GitHub" y "Sitio en vivo". Listado y detalle en tiempo real. |
 | Interacciones | Velas y flores con contadores públicos. Comentarios de aliento con marca opcional ("Esta idea merece continuar", "Yo la usaría", "Yo también tuve esta idea"). Contador de ideas similares con enlaces a las tumbas parecidas. |
-| Compartir | Imagen vertical para historias (1080×1920) e imagen de vista previa para redes (1200×630). Web Share API con alternativa de descarga y copia de enlace. |
+| Compartir | Imagen vertical para historias (1080×1920), imagen de vista previa para redes (1200×630) y texto de publicación editable, listo para copiar. Web Share API con alternativa de descarga y copia de enlace. |
 | Cuentas | Sesión anónima invisible para interactuar. Inicio de sesión opcional con GitHub para ver "Mis tumbas" con sus reacciones recibidas y conservarlas entre dispositivos. |
+| Cementerios públicos | Perfiles por nombre de GitHub verificado que reúnen las tumbas públicas atribuidas a ese nombre. Solo se consultan tumbas con `github_verified = true` mediante las columnas públicas permitidas por RLS. |
 | Moderación | Agente ADK que cada 20 minutos revisa contenido nuevo y lo aprueba, marca u oculta. Filtro sincrónico mínimo al publicar. |
 | Idiomas | Inglés por defecto, español opcional, con selector persistente. |
 
 ### Fuera del MVP (no construir)
 
-Perfiles públicos, seguidores, notificaciones, edición de tumbas, imágenes subidas por usuarios, panel de administración propio (se usa Supabase Studio), apelaciones de moderación, traducción automática del contenido de usuarios, más idiomas.
+Seguidores, notificaciones, edición de tumbas, imágenes subidas por usuarios, panel de administración propio (se usa Supabase Studio), apelaciones de moderación, traducción automática del contenido de usuarios, más idiomas.
 
 ### Decisiones tomadas donde el enunciado no era explícito
 
@@ -38,6 +39,7 @@ Perfiles públicos, seguidores, notificaciones, edición de tumbas, imágenes su
 | Una vela y una flor por visitante, por tumba y por día. | Mantiene los contadores significativos y limita el spam. |
 | La similitud de ideas usa **embeddings multilingües (Gemini) + pgvector**. | Detecta "recipe app" ≈ "app de recetas" entre idiomas; la similitud de texto no lo hace. |
 | El usuario de GitHub escrito por el creador se muestra como texto no verificado, salvo que el creador inicie sesión con esa misma cuenta de GitHub. | Evita suplantaciones sin consultar ni guardar datos de perfil de GitHub. |
+| Los cementerios públicos agrupan únicamente tumbas con `github_verified = true`; la marca se establece al crear la tumba con una identidad GitHub coincidente y se recalcula al sincronizar una cuenta. | Evita enlazar nombres escritos por terceros sin agregar tablas ni consultar la API de GitHub. La verificación es la registrada en cada tumba y no representa una consulta en vivo a GitHub. |
 | El dueño con sesión de GitHub puede eliminar su tumba. | Es la mitigación mínima del riesgo de privacidad (sección 7). |
 | Sin imágenes subidas por usuarios. | Moderar imágenes queda fuera del alcance; Storage se usa para las imágenes de compartir. |
 
@@ -233,6 +235,11 @@ Errores visibles y traducidos: validación, límite alcanzado, contenido rechaza
 3. Si `navigator.canShare({ files })`: Web Share con el archivo (historias de Instagram, WhatsApp, etc.). Si no: descarga del PNG + copiar enlace.
 4. `/t/{slug}` declara `og:image` con `share-cards/{tomb_id}/og-{locale}.png`; la variante se genera bajo demanda y queda cacheada en Storage.
 5. Las imágenes no incluyen contadores, para no quedar desactualizadas. Se borran si la tumba se oculta o se elimina.
+6. Al preparar la imagen se genera también un texto breve y bilingüe para la publicación. El creador puede editarlo, copiarlo o incluirlo al compartir la imagen; el texto incluye el enlace canónico de la tumba.
+
+### 4.6 Cementerios públicos
+
+Los nombres de GitHub no verificados se muestran como texto y no enlazan a un perfil. Los verificados enlazan a `/u/[username]`, una página localizada que reúne tumbas visibles con ese nombre y `github_verified = true`. La lectura usa las columnas públicas existentes bajo RLS; no consulta `owner_id`, UUID de Auth, correos ni metadatos privados. La marca de verificación refleja el estado guardado en la tumba y se recalcula cuando la cuenta se sincroniza. Si no hay tumbas públicas verificadas, la ruta responde como no encontrada.
 
 ---
 
@@ -304,6 +311,7 @@ Cada hito termina con `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build` 
 | H6 | Compartir | La imagen de historia mide 1080×1920 y la de vista previa 1200×630, en ambos idiomas. El enlace compartido muestra la vista previa en un validador de Open Graph. En escritorio sin Web Share se ofrece descarga + copiar enlace. |
 | H7 | Moderación | El cron aparece en `cron.job` y se ejecuta cada 20 min. Con un conjunto de prueba (odio, spam, doxxing, burla leve, aliento normal en en/es) las decisiones coinciden con lo esperado en ≥ 90 %; todo queda en `moderation_log`. Lo oculto desaparece en vivo de otros navegadores. Una llamada sin `x-cron-secret` recibe 401. |
 | H8 | Preparación para publicar | axe sin violaciones *serious* ni *critical* en `/`, `/bury`, `/t/[slug]`, `/me` en ambos idiomas. Prueba de claves i18n: `en.json` y `es.json` tienen exactamente las mismas claves. Navegación completa por teclado. `prefers-reduced-motion` desactiva animaciones de llama. Ningún secreto en el bundle del cliente (búsqueda de `service_role`, `sb_secret_`, `GEMINI`). Políticas de privacidad y de contenido publicadas en ambos idiomas. |
+| H9 | Publicaciones y cementerios | La vista de compartir presenta texto editable en inglés y español, lo copia con el enlace canónico y lo incluye en Web Share. "Mis tumbas" muestra una lápida visual, estado y ofrendas por proyecto. Un fantasma decorativo aparece al pasar el cursor o al enfocar una tumba, es accesible como decoración y queda estático con movimiento reducido. Los perfiles solo muestran tumbas verificadas y visibles a través de las columnas públicas existentes bajo RLS; no revelan datos privados. Las pruebas existentes de RLS siguen excluyendo tumbas ocultas y columnas privadas. |
 
 ---
 

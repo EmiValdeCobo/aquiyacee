@@ -1,5 +1,6 @@
 import { Constants } from '@/lib/database.types';
 import type { TombDesign } from '@/lib/tomb-designs';
+import styles from './tombstone.module.css';
 
 type Design = TombDesign;
 type Palette = (typeof Constants.public.Enums.tomb_palette)[number];
@@ -103,6 +104,13 @@ export function Tombstone({
       {design === 'pixel' && (
         <path className="tombstone-carving tombstone-pixel-mark" d="M77 79h12v12H77zm34 0h12v12h-12z" />
       )}
+
+      <g className={styles.ghostReveal} transform="translate(153 72)" aria-hidden="true" pointerEvents="none">
+        <path className={styles.ghostBody} d="M1 29V14a12 12 0 0 1 24 0v15l-4-3-4 3-4-3-4 3-4-3Z" />
+        <circle className={styles.ghostFace} cx="9" cy="14" r="1.5" />
+        <circle className={styles.ghostFace} cx="17" cy="14" r="1.5" />
+        <path className={styles.ghostFace} d="M11 20q2 2 4 0" />
+      </g>
 
       <text className="tombstone-rip" x="100" y={ripY} textAnchor="middle">R.I.P.</text>
       <text className="tombstone-name" x="100" y={nameY} textAnchor="middle">

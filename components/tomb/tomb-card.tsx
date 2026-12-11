@@ -40,7 +40,13 @@ export function TombCard({ tomb, locale, variant = 'grid' }: TombCardProps) {
         </div>
         <p className="tomb-byline">
           {t('killedBy')}{' '}
-          <span className="tomb-username">@{tomb.github_username}</span>
+          {tomb.github_verified ? (
+            <Link className="tomb-username" href={`/u/${encodeURIComponent(tomb.github_username)}`}>
+              @{tomb.github_username}
+            </Link>
+          ) : (
+            <span className="tomb-username">@{tomb.github_username}</span>
+          )}
           {tomb.github_verified && <span className="verified-mark">{t('verified')}</span>}
         </p>
         <TombOfferingButtons tomb={tomb} />
@@ -67,7 +73,16 @@ export function TombCard({ tomb, locale, variant = 'grid' }: TombCardProps) {
         <time dateTime={tomb.created_at}>{date}</time>
       </div>
       <p className="tomb-byline">
-        @{tomb.github_username}{tomb.github_verified ? ` · ${t('verified')}` : ''}
+        {tomb.github_verified ? (
+          <>
+            <Link className="tomb-username" href={`/u/${encodeURIComponent(tomb.github_username)}`}>
+              @{tomb.github_username}
+            </Link>
+            {` · ${t('verified')}`}
+          </>
+        ) : (
+          `@${tomb.github_username}`
+        )}
       </p>
       {tomb.description && <p className="tomb-description">{tomb.description}</p>}
       {tomb.memorable && <blockquote className="tomb-memorable">{tomb.memorable}</blockquote>}

@@ -108,6 +108,11 @@
   "Share": {
     "button": "Prepare story image",
     "working": "Preparing the story image…",
+    "captionLabel": "Post caption",
+    "captionTemplate": "An idea can be ready for another season. Visit “{name}” at Aquí Yace and leave a little light: {url}",
+    "copyPost": "Copy post",
+    "postCopied": "Post copied with a link to this grave.",
+    "postCopyFailed": "We couldn't copy the post. Please select and copy the caption above.",
     "shareImage": "Share image",
     "shareAccessible": "Share the story image for {name}",
     "sharing": "Opening share options…",
@@ -121,6 +126,13 @@
     "copied": "Grave link copied.",
     "copyFailed": "The link could not be copied. You can copy it from the link below.",
     "failed": "We couldn't prepare the story image. Please try again."
+  },
+  "Profile": {
+    "title": "@{username}'s cemetery",
+    "lead": "Public projects shared under this verified GitHub name.",
+    "list": "Graves connected to @{username}",
+    "loadError": "We couldn't load this cemetery right now. Please try again.",
+    "back": "Return to the graveyard"
   },
   "Me": {
     "title": "My graves",

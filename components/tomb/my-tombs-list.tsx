@@ -5,6 +5,15 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/client';
 import type { MyTomb, PublicComment } from '@/lib/supabase/queries';
+import { Tombstone } from './tombstone';
+import styles from './my-tombs-list.module.css';
+
+const moderationStatusStyles: Record<MyTomb['moderation_status'], string> = {
+  pending: styles.statusPending ?? '',
+  approved: styles.statusApproved ?? '',
+  flagged: styles.statusFlagged ?? '',
+  hidden: styles.statusHidden ?? '',
+};
 
 type MyTombsListProps = {
   initialTombs: MyTomb[];
@@ -55,37 +64,55 @@ export function MyTombsList({ initialTombs, comments, locale }: MyTombsListProps
       ) : (
         <ul className="my-tombs-list">
           {tombs.map((tomb) => (
-            <li key={tomb.id} aria-busy={busyId === tomb.id}>
-              <h2><Link href={`/t/${tomb.slug}`}>{tomb.project_name}</Link></h2>
-              <p className="my-tomb-meta">
-                {new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(tomb.created_at))}
-                {' · '}{t('status')}: {t(`moderation.${tomb.moderation_status}`)}
-              </p>
-              <p className="my-tomb-meta">
-                {t('reactions', { candles: tomb.candle_count, flowers: tomb.flower_count })}
-                {' · '}{t('comments', { count: tomb.comment_count })}
-              </p>
-              {tomb.moderation_status === 'hidden' && <p>{t('hidden')}</p>}
-              {comments.filter((comment) => comment.tomb_id === tomb.id).slice(0, 2).map((comment) => (
-                <div className="comment-item" key={comment.id} lang={comment.locale}>
-                  <p className="comment-meta">{comment.display_name || t('anonymous')}</p>
-                  {comment.moderation_status === 'flagged' ? (
-                    <details><summary>{t('flagged')}</summary><p className="comment-body">{comment.body}</p></details>
-                  ) : (
-                    <p className="comment-body">{comment.body}</p>
-                  )}
+            <li className={styles.card} key={tomb.id} aria-busy={busyId === tomb.id}>
+              <div className={styles.preview} aria-hidden="true">
+                <Tombstone
+                  name={tomb.project_name}
+                  design={tomb.design}
+                  palette={tomb.palette}
+                  createdAt={tomb.created_at}
+                  candleCount={tomb.candle_count}
+                  flowerCount={tomb.flower_count}
+                  size="small"
+                />
+              </div>
+              <div className={styles.content}>
+                <div className={styles.heading}>
+                  <h2 className={styles.title}><Link href={`/t/${tomb.slug}`}>{tomb.project_name}</Link></h2>
+                  <span className={`${styles.status} ${moderationStatusStyles[tomb.moderation_status]}`}>
+                    <span className={styles.statusLabel}>{t('status')}: </span>
+                    {t(`moderation.${tomb.moderation_status}`)}
+                  </span>
                 </div>
-              ))}
-              <div className="my-tomb-actions">
-                <button
-                  className="btn btn-danger"
-                  type="button"
-                  disabled={busyId !== null}
-                  aria-label={t('deleteAccessible', { name: tomb.project_name })}
-                  onClick={() => void deleteTomb(tomb)}
-                >
-                  {busyId === tomb.id ? t('deleting') : t('delete')}
-                </button>
+                <time className={styles.date} dateTime={tomb.created_at}>
+                  {new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(tomb.created_at))}
+                </time>
+                <div className={styles.activity}>
+                  <p>{t('reactions', { candles: tomb.candle_count, flowers: tomb.flower_count })}</p>
+                  <p>{t('comments', { count: tomb.comment_count })}</p>
+                </div>
+                {tomb.moderation_status === 'hidden' && <p className={styles.hiddenNote}>{t('hidden')}</p>}
+                {comments.filter((comment) => comment.tomb_id === tomb.id).slice(0, 2).map((comment) => (
+                  <div className={`comment-item ${styles.comment}`} key={comment.id} lang={comment.locale}>
+                    <p className="comment-meta">{comment.display_name || t('anonymous')}</p>
+                    {comment.moderation_status === 'flagged' ? (
+                      <details><summary>{t('flagged')}</summary><p className="comment-body">{comment.body}</p></details>
+                    ) : (
+                      <p className="comment-body">{comment.body}</p>
+                    )}
+                  </div>
+                ))}
+                <div className={styles.actions}>
+                  <button
+                    className="btn btn-danger"
+                    type="button"
+                    disabled={busyId !== null}
+                    aria-label={t('deleteAccessible', { name: tomb.project_name })}
+                    onClick={() => void deleteTomb(tomb)}
+                  >
+                    {busyId === tomb.id ? t('deleting') : t('delete')}
+                  </button>
+                </div>
               </div>
             </li>
           ))}

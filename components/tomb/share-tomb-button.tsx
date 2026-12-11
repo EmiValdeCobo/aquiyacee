@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
+import styles from './share-tomb-button.module.css';
 
 type ShareTombButtonProps = {
   tombId: string;
@@ -28,10 +29,18 @@ function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
+function postWithCanonicalLink(caption: string, pageUrl: string): string {
+  const trimmedCaption = caption.trim();
+  if (!trimmedCaption) return pageUrl;
+  return trimmedCaption.includes(pageUrl) ? trimmedCaption : `${trimmedCaption}\n\n${pageUrl}`;
+}
+
 export function ShareTombButton({ tombId, slug, projectName, locale }: ShareTombButtonProps) {
   const t = useTranslations('Share');
+  const captionId = useId();
   const [busy, setBusy] = useState<BusyAction>(null);
   const [options, setOptions] = useState<ShareOptions | null>(null);
+  const [caption, setCaption] = useState('');
   const [preparedFile, setPreparedFile] = useState<File | null>(null);
   const [fileShareAvailable, setFileShareAvailable] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -90,6 +99,7 @@ export function ShareTombButton({ tombId, slug, projectName, locale }: ShareTomb
       setPreparedFile(file);
       setFileShareAvailable(supportsFileShare);
       setOptions({ downloadUrl, pageUrl });
+      setCaption(t('captionTemplate', { name: projectName, url: pageUrl }));
       setFeedback({ kind: 'status', text: t(supportsFileShare ? 'ready' : 'fallbackReady') });
     } catch {
       setFeedback({ kind: 'error', text: t('failed') });
@@ -105,9 +115,10 @@ export function ShareTombButton({ tombId, slug, projectName, locale }: ShareTomb
 
     const pageUrl = options?.pageUrl ??
       new URL(locale === 'es' ? `/es/t/${slug}` : `/t/${slug}`, window.location.origin).toString();
+    const postText = postWithCanonicalLink(caption, pageUrl);
     try {
       // Call share synchronously in this click handler while transient user activation is available.
-      const sharePromise = navigator.share({ files: [preparedFile], title: projectName, text: pageUrl });
+      const sharePromise = navigator.share({ files: [preparedFile], title: projectName, text: postText });
       void sharePromise
         .then(() => setFeedback({ kind: 'status', text: t('shared') }))
         .catch((error: unknown) => {
@@ -131,6 +142,17 @@ export function ShareTombButton({ tombId, slug, projectName, locale }: ShareTomb
     }
   }
 
+  async function copyPost() {
+    if (!options) return;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard_unavailable');
+      await navigator.clipboard.writeText(postWithCanonicalLink(caption, options.pageUrl));
+      setFeedback({ kind: 'status', text: t('postCopied') });
+    } catch {
+      setFeedback({ kind: 'error', text: t('postCopyFailed') });
+    }
+  }
+
   return (
     <div className="share-tomb">
       {!options && (
@@ -146,6 +168,15 @@ export function ShareTombButton({ tombId, slug, projectName, locale }: ShareTomb
       )}
       {options && (
         <>
+          <div className={styles.captionEditor}>
+            <label htmlFor={captionId}>{t('captionLabel')}</label>
+            <textarea
+              id={captionId}
+              value={caption}
+              rows={4}
+              onChange={(event) => setCaption(event.currentTarget.value)}
+            />
+          </div>
           {fileShareAvailable && (
             <button
               className="btn share-tomb-trigger"
@@ -159,6 +190,9 @@ export function ShareTombButton({ tombId, slug, projectName, locale }: ShareTomb
             </button>
           )}
           <div className="share-tomb-options" role="group" aria-label={t('optionsLabel')}>
+            <button className="btn" type="button" onClick={() => void copyPost()}>
+              {t('copyPost')}
+            </button>
             <a className="btn" href={options.downloadUrl} download={`aquiyace-${slug}-story.png`}>
               {t('download')}
             </a>
