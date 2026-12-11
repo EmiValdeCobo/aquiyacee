@@ -33,7 +33,7 @@ export default async function GraveyardPage({ params }: PageProps<'/[locale]'>) 
       </header>
       <GraveyardFeed
         initialTombs={tombs}
-        locale={locale}
+        locale={locale === 'es' ? 'es' : 'en'}
         unavailable={!configured}
         initialError={loadError}
       />

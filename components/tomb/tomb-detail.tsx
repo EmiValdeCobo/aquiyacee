@@ -79,7 +79,7 @@ export function TombDetail({ initialTomb, initialComments, similar, locale }: To
   const t = useTranslations('Grave');
   const interactions = useTranslations('Interactions');
   const tombText = useTranslations('Tomb');
-  const [tomb, setTomb] = useState(initialTomb);
+  const [tomb, setTomb] = useState<PublicTomb | null>(initialTomb);
   const [comments, setComments] = useState(initialComments);
   const [busy, setBusy] = useState<ReactionKind | null>(null);
   const [message, setMessage] = useState('');
