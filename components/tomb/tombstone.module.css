@@ -29,6 +29,15 @@
   translate: 0 0;
 }
 
+@media (hover: none) {
+  :global(.tomb-card-stone-link:focus) .ghostReveal,
+  :global(.tomb-card-stone-link:active) .ghostReveal,
+  :global(.my-tombs-list > li:active) .ghostReveal {
+    opacity: 0.96;
+    translate: 0 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ghostReveal {
     transition: none;

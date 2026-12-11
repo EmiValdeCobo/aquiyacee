@@ -130,7 +130,7 @@
   "Profile": {
     "title": "Cementerio de @{username}",
     "lead": "Proyectos públicos compartidos bajo este nombre de GitHub verificado.",
-    "list": "Tumbas conectadas a @{username}",
+    "list": "Tumbas públicas compartidas bajo @{username}",
     "loadError": "No pudimos cargar este cementerio ahora. Inténtalo de nuevo.",
     "back": "Volver al cementerio"
   },

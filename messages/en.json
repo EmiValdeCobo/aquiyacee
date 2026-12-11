@@ -130,7 +130,7 @@
   "Profile": {
     "title": "@{username}'s cemetery",
     "lead": "Public projects shared under this verified GitHub name.",
-    "list": "Graves connected to @{username}",
+    "list": "Public graves shared under @{username}",
     "loadError": "We couldn't load this cemetery right now. Please try again.",
     "back": "Return to the graveyard"
   },
