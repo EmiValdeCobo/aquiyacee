@@ -1,0 +1,30 @@
+import { getTranslations } from 'next-intl/server';
+import { Link } from '@/i18n/navigation';
+import { LocaleSwitcher } from './locale-switcher';
+
+/** Server-rendered top bar. Only the locale switcher ships client JS. */
+export async function SiteHeader() {
+  const t = await getTranslations('Header');
+
+  return (
+    <>
+      <a className="skip-link" href="#main">
+        {t('skip')}
+      </a>
+      <header className="nav">
+        <nav className="nav-inner" aria-label={t('nav')}>
+          <Link href="/" className="logo" aria-label={t('home')}>
+            Aquí Yace
+          </Link>
+          <Link href="/me" className="nav-link optional">
+            {t('mine')}
+          </Link>
+          <LocaleSwitcher label={t('language')} />
+          <Link href="/bury" className="btn btn-primary">
+            {t('bury')}
+          </Link>
+        </nav>
+      </header>
+    </>
+  );
+}

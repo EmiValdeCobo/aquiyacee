@@ -1,0 +1,38 @@
+{
+  "Metadata": {
+    "title": "Aquí Yace",
+    "description": "Un cementerio de proyectos muertos. Enciende una vela, deja una flor y quizá revive alguno."
+  },
+  "Header": {
+    "home": "Aquí Yace, volver al cementerio",
+    "nav": "Principal",
+    "bury": "Enterrar un proyecto",
+    "mine": "Mis tumbas",
+    "language": "Idioma",
+    "skip": "Saltar al contenido"
+  },
+  "Graveyard": {
+    "title": "Aquí yacen las ideas que esperan a alguien.",
+    "lead": "Apps, startups y proyectos personales que dejaron de lanzarse. Enciende una vela por los que recuerdas.",
+    "empty": "Todavía no hay tumbas. Sé la primera persona en dar descanso a un proyecto.",
+    "emptyAction": "Enterrar un proyecto"
+  },
+  "Bury": {
+    "title": "Dar descanso a un proyecto",
+    "lead": "Dale una lápida, unas palabras honestas y la causa de muerte. Toma como un minuto.",
+    "soon": "El formulario de entierro abre pronto. Por ahora, aquí no se guarda nada."
+  },
+  "Grave": {
+    "title": "Una tumba",
+    "notFound": "No encontramos una tumba en “{slug}”. Puede que se haya retirado. Vuelve al cementerio para ver las demás.",
+    "back": "Volver al cementerio"
+  },
+  "Me": {
+    "title": "Mis tumbas",
+    "lead": "Los proyectos a los que diste descanso. Conecta GitHub para conservarlos en otros dispositivos.",
+    "signedOut": "Todavía no has enterrado nada desde este navegador."
+  },
+  "Footer": {
+    "note": "Hecho para las ideas que siguen esperando."
+  }
+}
