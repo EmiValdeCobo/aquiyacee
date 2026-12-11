@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { Constants } from '@/lib/database.types';
@@ -61,11 +61,35 @@ export function TombCreateForm({ locale }: { locale: Locale }) {
   const formRef = useRef<HTMLFormElement>(null);
   const captchaRef = useRef<HTMLDivElement>(null);
   const [projectName, setProjectName] = useState('');
+  const [githubUsername, setGithubUsername] = useState('');
   const [design, setDesign] = useState<(typeof DESIGNS)[number]>('arch');
   const [palette, setPalette] = useState<(typeof PALETTES)[number]>('granite');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!hasSupabaseEnv()) return;
+    let active = true;
+
+    async function loadGitHubUsername() {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase.auth.getUser();
+        if (!active || error) return;
+        const identity = data.user?.identities?.find((item) => item.provider === 'github');
+        const username = identity?.identity_data?.user_name;
+        if (typeof username === 'string') {
+          setGithubUsername((current) => current || username);
+        }
+      } catch {
+        // Keep the field editable when the saved GitHub identity is unavailable.
+      }
+    }
+
+    void loadGitHubUsername();
+    return () => { active = false; };
+  }, []);
 
   function showFirstInvalidField(errors: FieldErrors) {
     if (Object.keys(errors).length === 0) return;
@@ -183,7 +207,10 @@ export function TombCreateForm({ locale }: { locale: Locale }) {
   }
 
   function describedBy(field: FormField) {
-    return fieldErrors[field] ? `${field}-error` : undefined;
+    const ids = [];
+    if (field === 'github_username') ids.push('github_username-hint');
+    if (fieldErrors[field]) ids.push(`${field}-error`);
+    return ids.length > 0 ? ids.join(' ') : undefined;
   }
 
   return (
@@ -216,10 +243,13 @@ export function TombCreateForm({ locale }: { locale: Locale }) {
                 autoComplete="username"
                 maxLength={39}
                 required
+                value={githubUsername}
+                onChange={(event) => setGithubUsername(event.currentTarget.value)}
                 aria-invalid={Boolean(fieldErrors.github_username)}
                 aria-describedby={describedBy('github_username')}
               />
             </div>
+            <p className="field-hint" id="github_username-hint">{t('fields.githubUsernameHint')}</p>
             {fieldErrors.github_username && <p className="field-error" id="github_username-error">{fieldErrors.github_username}</p>}
           </div>
 
@@ -353,7 +383,7 @@ export function TombCreateForm({ locale }: { locale: Locale }) {
         </div>
 
         <p className="form-message" role="alert">{message}</p>
-        <div ref={captchaRef} className="captcha-widget" aria-hidden="true" />
+        <div ref={captchaRef} className="captcha-widget" />
         <button className="btn btn-primary bury-submit" type="submit" disabled={busy}>
           {busy ? t('submitting') : t('submit')}
         </button>

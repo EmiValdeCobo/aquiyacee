@@ -124,7 +124,7 @@ export function TombOfferingButtons({ tomb }: { tomb: PublicTomb }) {
         ))}
       </div>
       <p className="offering-message" role="status" aria-live="polite">{message}</p>
-      <div ref={captchaContainer} className="captcha-widget" aria-hidden="true" />
+      <div ref={captchaContainer} className="captcha-widget" />
     </div>
   );
 }
