@@ -220,6 +220,87 @@
     "claimFailed": "No pudimos recuperar tus tumbas anteriores. Intenta iniciar sesión de nuevo."
   },
   "Footer": {
-    "note": "Hecho para las ideas que siguen esperando."
+    "note": "Hecho para las ideas que siguen esperando.",
+    "policyNav": "Políticas",
+    "privacy": "Privacidad",
+    "guidelines": "Normas de convivencia"
+  },
+  "Privacy": {
+    "title": "Privacidad",
+    "description": "Qué datos usa Aquí Yace, para qué y cómo eliminar un proyecto.",
+    "intro": "Esta página explica qué información maneja Aquí Yace y qué opciones tienes.",
+    "updated": "Última actualización: 11 de diciembre de 2026",
+    "references": "Políticas de los proveedores",
+    "contactLinkLabel": "Contacto para solicitudes de privacidad",
+    "contactLink": "Repositorio y contacto del proyecto",
+    "providers": {
+      "github": "Declaración de privacidad de GitHub",
+      "supabase": "Política de privacidad de Supabase",
+      "vercel": "Aviso de privacidad de Vercel",
+      "cloudflare": "Anexo de privacidad de Cloudflare Turnstile",
+      "google": "Política de privacidad de Google",
+      "gemini": "Términos de Gemini API"
+    },
+    "sections": {
+      "public": {
+        "title": "Información que decides compartir",
+        "p1": "La página de un proyecto puede mostrar el nombre, usuario de GitHub, descripción, motivo por el que se detuvo, nota opcional, recuerdo y enlaces al repositorio o sitio web que envíes. Estas páginas son públicas; cualquiera puede verlas, copiarlas o compartirlas.",
+        "p2": "Los mensajes pueden incluir un nombre opcional y son públicos cuando están visibles. Las velas y flores aparecen como contadores públicos. No incluyas contraseñas, claves privadas, datos de contacto privados ni información de otras personas."
+      },
+      "accounts": {
+        "title": "Cuentas e inicio de sesión",
+        "p1": "Cuando hace falta, Aquí Yace crea una sesión anónima de Supabase Auth para limitar abusos y asociar tu actividad con tus proyectos. Puedes vincularla con GitHub para acceder a Mis tumbas desde otros dispositivos. GitHub y Supabase procesan los datos de inicio de sesión según sus propias políticas.",
+        "p2": "La aplicación usa el usuario de GitHub que escribes en la página del proyecto. Solo lo marca como verificado cuando coincide con la identidad de GitHub vinculada a quien creó la tumba. No crea un perfil público."
+      },
+      "processing": {
+        "title": "Uso de la información",
+        "p1": "Supabase proporciona la base de datos, el inicio de sesión, las actualizaciones en vivo y el almacenamiento de las tarjetas para compartir. Vercel aloja la aplicación. Cloudflare Turnstile verifica algunas solicitudes para prevenir abusos automatizados. Estos proveedores pueden procesar información técnica necesaria para ofrecer y proteger sus servicios.",
+        "p2": "Los detalles de proyectos —incluidos usuarios y enlaces— y los mensajes pueden enviarse a Google Gemini para comparar ideas y realizar revisiones automáticas de contenido. El tratamiento de Google depende de si el servicio se usa bajo sus términos gratuitos o de pago. Según los términos actuales de Google, el contenido enviado mediante servicios gratuitos puede usarse para mejorar sus productos y ser revisado por personas; las solicitudes de servicios de pago no se usan para mejorar productos. No envíes información sensible o confidencial. Consulta abajo los términos vigentes de Gemini API."
+      },
+      "browser": {
+        "title": "Cookies y almacenamiento del navegador",
+        "p1": "Las cookies esenciales de Supabase mantienen tu sesión iniciada. La cookie NEXT_LOCALE recuerda el idioma elegido. La vista del cementerio se guarda en el almacenamiento local del navegador y, al vincular GitHub, puede guardarse temporalmente un código de inicio de sesión en el almacenamiento de sesión. La aplicación no agrega rastreadores publicitarios ni cookies de analítica. Turnstile puede procesar señales del navegador para proteger contra bots."
+      },
+      "retention": {
+        "title": "Conservación y eliminación",
+        "p1": "Las páginas públicas de proyectos y sus mensajes permanecen disponibles hasta que su dueño los elimina o la moderación los oculta. Después de iniciar sesión con la cuenta de GitHub vinculada, usa Eliminar en Mis tumbas para quitar de esta aplicación el proyecto, sus mensajes y reacciones, y las tarjetas para compartir que generó. Las copias descargadas o compartidas en otros lugares pueden permanecer.",
+        "p2": "Las cuentas anónimas sin proyectos ni mensajes se eliminan automáticamente después de 30 días. Los identificadores de cuenta necesarios para proyectos o mensajes permanecen asociados con ese contenido para poder administrarlo y prevenir abusos."
+      },
+      "contact": {
+        "title": "Consultas y solicitudes",
+        "p1": "Para eliminar un proyecto, inicia sesión con la cuenta de GitHub vinculada y usa Eliminar en Mis tumbas. Para una consulta de privacidad u otra solicitud, contacta a la persona responsable mediante el repositorio del proyecto. Los issues del repositorio son públicos; no incluyas información sensible allí."
+      }
+    }
+  },
+  "Guidelines": {
+    "title": "Normas de convivencia",
+    "description": "Normas para compartir proyectos y dejar palabras de aliento en Aquí Yace.",
+    "intro": "Ayúdanos a cuidar este espacio para las ideas que quizá esperan otro intento.",
+    "updated": "Última actualización: 11 de diciembre de 2026",
+    "sections": {
+      "purpose": {
+        "title": "Qué puedes compartir",
+        "p1": "Aquí Yace es un lugar para recordar proyectos abandonados y apoyar a quienes los crearon. Habla con cuidado de cada idea y de su autor. Que un proyecto se haya detenido no es motivo para avergonzar a nadie."
+      },
+      "welcome": {
+        "title": "Bienvenido",
+        "p1": "Comparte datos correctos del proyecto y enlaces que tengas permiso de publicar. Deja palabras de aliento, recuerdos amables o críticas constructivas. Se vale disentir y usar humor suave si no se dirige contra una persona ni la menosprecia.",
+        "p2": "Mantén los mensajes relacionados con el proyecto. Evita compartir información personal, incluidos tus datos de contacto privados o los de otras personas."
+      },
+      "notAllowed": {
+        "title": "Contenido no permitido",
+        "p1": "No publiques odio, acoso dirigido, amenazas, elogios o instrucciones de violencia, contenido sexual, fomento de autolesiones, doxxing, suplantación, estafas, spam, phishing, malware ni promoción de actividades ilegales. El contenido sexual que involucre a menores nunca está permitido.",
+        "p2": "No te burles ni avergüences a quienes crearon proyectos. Las groserías leves sin un blanco pueden marcarse para revisión; la crítica a una idea está bien si es respetuosa."
+      },
+      "moderation": {
+        "title": "Revisión de contenido",
+        "p1": "Algunos envíos se revisan antes de aceptarlos. Otros pasan por una revisión automática periódica, aproximadamente cada 20 minutos. El contenido nuevo puede mostrarse antes de esa revisión. Una publicación puede marcarse u ocultarse si parece infringir estas normas.",
+        "p2": "La revisión automática puede equivocarse. Si un proyecto es tuyo, su estado aparece en Mis tumbas después de iniciar sesión con la cuenta de GitHub vinculada."
+      },
+      "removal": {
+        "title": "Eliminar un proyecto",
+        "p1": "Puedes eliminar tu proyecto y sus mensajes al iniciar sesión con la cuenta de GitHub vinculada y elegir Eliminar en Mis tumbas. El contenido oculto por moderación deja de mostrarse públicamente."
+      }
+    }
   }
 }

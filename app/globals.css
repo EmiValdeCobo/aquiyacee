@@ -500,6 +500,79 @@ main {
   font-size: var(--t-sm);
   color: var(--muted);
 }
+.footer-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 12px;
+  font-family: var(--f-ui);
+  font-style: normal;
+}
+.footer-links a {
+  min-height: 24px;
+  color: var(--muted);
+  font-size: var(--t-sm);
+  text-underline-offset: 3px;
+}
+.footer-links a:hover {
+  color: var(--text);
+}
+.policy-page {
+  display: grid;
+  gap: 24px;
+}
+.policy-updated {
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.policy-section {
+  display: grid;
+  gap: 10px;
+}
+.policy-section h2 {
+  color: var(--marble);
+  font-family: var(--f-engrave);
+  font-size: var(--t-xl);
+  font-weight: 400;
+}
+.policy-section p {
+  max-width: 72ch;
+  color: var(--text);
+  line-height: 1.7;
+}
+.policy-references {
+  border-top: 1px solid var(--panel-line);
+  padding-top: 18px;
+}
+.policy-contact {
+  padding-top: 4px;
+}
+.policy-contact a {
+  color: var(--muted);
+  text-underline-offset: 3px;
+}
+.policy-contact a:hover {
+  color: var(--text);
+}
+.policy-references h2 {
+  margin-bottom: 12px;
+  color: var(--marble);
+  font-size: var(--t-md);
+}
+.policy-references ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  list-style: none;
+}
+.policy-references a {
+  color: var(--muted);
+  text-underline-offset: 3px;
+}
+.policy-references a:hover {
+  color: var(--text);
+}
 
 /* ---------- Tomb creation ---------- */
 .bury-layout {
