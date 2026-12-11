@@ -1,0 +1,16 @@
+{
+  "imports": {
+    "zod": "npm:zod@^3.24.0",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@^2.57.0",
+    "og_edge": "https://deno.land/x/og_edge@0.0.6/mod.ts",
+    "react": "https://esm.sh/react@18.2.0",
+    "@std/assert": "jsr:@std/assert@^1.0.0"
+  },
+  "compilerOptions": {
+    "strict": true,
+    "lib": ["deno.window", "deno.unstable"]
+  },
+  "tasks": {
+    "test": "deno test --allow-env tests/"
+  }
+}
