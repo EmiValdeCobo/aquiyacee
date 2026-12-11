@@ -1,0 +1,16 @@
+{
+  "note": "Synchronous prefilter only: unambiguous slurs, direct self-harm incitement and obvious spam. Everything else is left to the moderation agent. Entries are normalized at load time (case, accents, leetspeak).",
+  "terms": [
+    "nigger", "niggers", "nigga", "niggas",
+    "faggot", "faggots",
+    "retard", "retards", "retarded",
+    "kike", "kikes", "spic", "spics", "chink", "chinks", "wetback", "wetbacks",
+    "tranny", "trannies", "gook", "gooks", "raghead", "towelhead",
+    "kys",
+    "kill yourself", "kill urself", "go kill yourself", "hang yourself", "neck yourself",
+    "go die", "you should die", "i will kill you", "ill kill you",
+    "child porn", "cp links",
+    "viagra", "cialis", "onlyfans", "crypto airdrop", "free bitcoin", "free crypto",
+    "casino bonus", "buy followers", "escort service"
+  ]
+}

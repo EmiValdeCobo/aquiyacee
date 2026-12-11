@@ -1,0 +1,13 @@
+{
+  "note": "Prefiltro sincrónico: solo insultos inequívocos, incitación directa a autolesión y spam evidente. El resto lo decide el agente de moderación. Las entradas se normalizan al cargar (mayúsculas, acentos, leetspeak).",
+  "terms": [
+    "maricon", "maricones", "maricona",
+    "sudaca", "sudacas", "negrata", "negratas",
+    "subnormal", "subnormales", "mongolo", "mongolos",
+    "travelo", "travelos", "bollera", "bolleras",
+    "matate", "suicidate", "ahorcate", "muerete", "ojala te mueras", "te voy a matar",
+    "pornografia infantil",
+    "viagra", "onlyfans", "bitcoin gratis", "cripto gratis", "gana dinero rapido",
+    "casino online", "compra seguidores"
+  ]
+}
