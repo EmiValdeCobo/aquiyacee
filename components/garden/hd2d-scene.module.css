@@ -1,0 +1,53 @@
+.scene {
+  --sky: #a3b7ad;
+  --haze: #c5cabb;
+  --turf: #526e52 #587556 #66805b #718966 #425f49 #96a273;
+  --trail: #988f78 #a99e83 #b5aa8e #8b846e #c4b69a;
+  --woods: #263f3c #365547 #466951 #597e59 #739367 #8ca474;
+  --bark: #403e38 #605246 #7b6852 #9b8260;
+  --blossom: #9b748e #bd94ac #ddbec7 #ede3da;
+  --person: #38363d #534e52 #7d695b #c99179 #e4b299 #f3d0ad #413f4a #655c61;
+  --clothing: #789f95 #a391b2 #c37876 #788bad;
+  --ghost: #799c9b #a8c6bd #d5e4cf #536c72;
+  --light: #f4b969 #fff1b3;
+  --metal: #3b4644;
+  --shadow: #203a35;
+  --ink: #263732;
+  --paper: #f5edd8;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sky);
+  touch-action: none;
+}
+
+.scene canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.scene[data-room='willow-grove'] {
+  --sky: #a2bab4;
+  --haze: #d0dbcc;
+  --woods: #293e39 #3c5d4d #49745a #668866 #83a16e #a6b883;
+  --turf: #52735d #5c7d61 #6a8a68 #819a75 #43644e #9dae81;
+}
+
+.scene[data-room='moonlit-path'] {
+  --sky: #697491;
+  --haze: #a6b3cd;
+  --woods: #23313f #30434c #415462 #53697a #6c8291 #8d9da6;
+  --turf: #465763 #4a5e68 #586d72 #657d80 #394d58 #7c9294;
+  --trail: #747889 #858795 #9898a4 #686f82 #a5a6b0;
+  --blossom: #8c7e9e #ac9fb9 #cfc2d6 #e2dbe5;
+}
+
+.scene::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: '';
+  background: radial-gradient(ellipse at 50% 50%, transparent 50%, rgb(34 52 51 / 13%) 100%);
+}

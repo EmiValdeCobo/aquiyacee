@@ -45,7 +45,7 @@ El proyecto debe usar de forma real **Database, Auth, Realtime, Storage y Edge F
 
 - **Database**: todas las entidades, RLS en cada tabla, triggers de contadores y de Realtime, pgvector.
 - **Auth**: sesiones anónimas con captcha y GitHub OAuth con vinculación de identidad.
-- **Realtime**: los triggers de base de datos envían Broadcast privado a `graveyard` y `tomb:{id}`, con payload `{id}` solamente y sin permisos de envío desde clientes. Excepción H10: Presence/Broadcast efímero en el canal privado fijo `garden:1` para el estado tipado y permitido de avatares; solo pueden unirse usuarios autenticados no anónimos. No se guardan posiciones en la base de datos.
+- **Realtime**: los triggers de base de datos envían Broadcast privado a `graveyard` y `tomb:{id}`, con payload `{id}` solamente y sin permisos de envío desde clientes. El jardín HD-2D usa Presence/Broadcast efímero en canales privados `garden:<slug>` para las salas habilitadas; solo pueden unirse cuentas permanentes autenticadas. No se guardan posiciones en la base de datos.
 - **Storage**: bucket `share-cards` (imágenes para compartir) y `assets` (fuentes).
 - **Edge Functions**: `tomb`, `comment`, `share-card`, `moderation-sweep`.
 
@@ -57,13 +57,13 @@ No reemplaces ninguna de estas piezas por una alternativa (otra base de datos, o
 app/
   [locale]/
     page.tsx               # cementerio
-    garden/page.tsx        # mapa conmemorativo 2.5D; requiere cuenta GitHub no anónima
+    garden/page.tsx        # cementerio HD-2D con avatar, salas y tour; requiere cuenta GitHub
     bury/page.tsx          # crear tumba
     t/[slug]/page.tsx      # detalle de tumba
     me/page.tsx            # mis tumbas (requiere GitHub)
   auth/callback/route.ts
 components/
-  garden/                  # escena isométrica SVG/CSS, lápidas y avatares efímeros
+  garden/                  # escena HD-2D con Three.js, sprites pixel art y avatares efímeros
   tomb/                    # lápidas, paletas, contadores
   ui/
 i18n/routing.ts, i18n/request.ts
@@ -106,7 +106,7 @@ Mantén `.env.example` con los nombres y sin valores.
 - Toda función `security definer` fija `set search_path = ''` y usa nombres calificados (`public.tombs`).
 - Tras cambiar el esquema, regenera `lib/database.types.ts` y ejecuta `supabase db reset` + pruebas pgTAP.
 - Edge Functions: validan con zod, verifican el JWT, responden errores con `{ code, message }` donde `code` es una clave de i18n, y manejan CORS desde `_shared/cors.ts`.
-- Los Broadcast originados por triggers de base de datos solo llevan `{id}`; nunca envíes texto de usuario ni contadores: el cliente vuelve a pedir la fila por REST (con RLS) y agrupa los ids cada 300 ms. Única excepción: el canal privado `garden:1` puede usar Presence/Broadcast para posición discreta (`x`, `z`), dirección (`heading`) y gesto de una enumeración cerrada (`emote`). Autoriza `select` e `insert` en `realtime.messages` solo cuando el JWT confirma `is_anonymous = false`. No incluyas texto, UUID de usuario, nombre, correo, identificador de GitHub ni datos de perfil; valida el esquema y los rangos al recibir cada evento. El estado es efímero, no se persiste en PostgreSQL y se elimina al desconectarse.
+- Los Broadcast originados por triggers de base de datos solo llevan `{id}`; nunca envíes texto de usuario ni contadores: el cliente vuelve a pedir la fila por REST (con RLS) y agrupa los ids cada 300 ms. Excepción HD-2D: las salas privadas `garden:<slug>` usan Presence para contar visitantes y Broadcast efímero para posiciones (`x`, `z`), dirección (`heading`) y gestos cerrados (`avatar_move`, `avatar_emote`). La migración solo permite salas habilitadas y cuentas no anónimas; el proyecto de Auth debe mantener GitHub como único proveedor permanente. No incluyas texto, UUID de usuario, nombre, correo, identificador de GitHub ni datos de perfil; valida payload y rangos al recibir cada evento, y adapta la frecuencia al fan-out para respetar el presupuesto de Realtime. El estado es efímero, no se persiste en PostgreSQL y se elimina al desconectarse.
 - Las tablas usan privilegios por columna: en el cliente, lista siempre las columnas (`select('id, slug, ...')`); `select('*')` falla.
 - La lógica `security definer` vive en el esquema `private`; en `public` solo hay envoltorios `security invoker`. Toda RPC nueva sigue ese patrón y revoca `execute` de `public`, `anon` y `authenticated` antes de conceder lo justo.
 - Los valores categóricos son enums de Postgres. Para listas en la interfaz usa `Constants.public.Enums` de `lib/database.types.ts`, nunca listas copiadas a mano.

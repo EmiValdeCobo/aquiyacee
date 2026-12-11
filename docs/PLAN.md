@@ -67,7 +67,7 @@ Supabase Cron (cada 20 min) ─► Edge Function moderation-sweep ─► Agente 
 |---|---|
 | **Database** | Tumbas, comentarios, reacciones, registro de moderación, tickets de reclamo, pgvector para similitud, RLS en todas las tablas, triggers de contadores y de Realtime. |
 | **Auth** | Sesiones anónimas con captcha, GitHub OAuth, vinculación de identidad anónima → GitHub, `auth.uid()` en todas las políticas. |
-| **Realtime** | Broadcast privado desde triggers de base de datos a `graveyard` y `tomb:{id}`, con payload `{id}`. Desde H10, el canal privado `garden:1` lleva únicamente estado efímero y permitido de avatares de cuentas no anónimas. |
+| **Realtime** | Broadcast privado desde triggers de base de datos a `graveyard` y `tomb:{id}`, con payload `{id}`. Las salas privadas `garden:<slug>` llevan el estado efímero de avatares de cuentas no anónimas. |
 | **Storage** | Bucket `share-cards` con las imágenes de historia y vista previa; bucket `assets` con las fuentes que usa el generador. |
 | **Edge Functions** | `tomb`, `comment`, `share-card`, `moderation-sweep`. Validación, límites, embeddings, generación de imágenes y el agente de moderación. |
 | **Cron** (pg_cron + pg_net) | Dispara `moderation-sweep` cada 20 minutos y la limpieza diaria de usuarios anónimos sin contenido. |
@@ -181,7 +181,7 @@ Todas fijan `search_path = ''`. Los errores usan como mensaje una clave de i18n 
 
 - Valores seguros y límites al insertar: 3 tumbas por hora por dueño y 10 comentarios cada 10 minutos por autor.
 - Contadores: `reactions` → `candle_count`/`flower_count`; `comments` → `revival_count`/`same_idea_count` (se descuentan si el comentario se oculta).
-- Realtime: Broadcast **privado** desde triggers con payload mínimo `{id}`. `tombs` emite `tomb_created`, `tomb_updated` (contadores o estado) y `tomb_removed` al tema `graveyard`; `comments` emite `comment_created`, `comment_updated` y `comment_removed` a `tomb:{tomb_id}`. El cliente vuelve a pedir la fila con RLS. El canal H10 `garden:1` es una excepción separada para estado efímero de avatares; no cambia ni amplía los eventos de base de datos.
+- Realtime: Broadcast **privado** desde triggers con payload mínimo `{id}`. `tombs` emite `tomb_created`, `tomb_updated` (contadores o estado) y `tomb_removed` al tema `graveyard`. `comments` emite `comment_created`, `comment_updated` y `comment_removed` a `tomb:{tomb_id}`. El cliente vuelve a pedir la fila con RLS. Las salas `garden:<slug>` usan Presence y Broadcast para el estado efímero de avatares.
 
 ### 3.8 Tareas programadas y Storage
 
@@ -334,15 +334,16 @@ Cada hito termina con `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build` 
 
 ---
 
-## 8. Hito posterior al MVP: mapa conmemorativo isométrico
+## 8. Hito posterior al MVP: jardín conmemorativo HD-2D
 
-Este hito amplía el producto después de H9; no reemplaza el cementerio público en cuadrícula, lista y detalle, ni su lectura pública. Reutiliza las tumbas existentes como fuente de verdad. H10 sustituye la interacción anónima del MVP en todo el producto: los botones y formularios de reacciones y comentarios del mapa y de las superficies 2D requieren una cuenta de GitHub vinculada no anónima. La creación de tumbas sigue admitiendo sesiones anónimas.
+El jardín se añade al cementerio público en cuadrícula, lista y detalle. Reutiliza las tumbas existentes como fuente de verdad. Las reacciones y los comentarios del jardín y del cementerio 2D requieren una cuenta de GitHub vinculada. La creación de tumbas sigue disponible para las sesiones anónimas.
 
 ### 8.1 Experiencia y renderizado
 
-- Ruta localizada `/garden` y `/es/garden`. Una página de servidor comprueba las claims con `supabase.auth.getClaims()` y rechaza sesiones ausentes o anónimas antes de entregar el mapa.
-- Escena isométrica ligera de 2.5D con SVG y CSS, con marcadores geométricos de estilo pixel art y cámara/pan isométrico. Evitar una dependencia WebGL para mantener la carga y compatibilidad móviles. Reutiliza `design`, `palette`, nombre y contadores de cada tumba existente; no crea una segunda entidad conmemorativa.
-- El mapa permite recorrer las parcelas con teclado, puntero y controles táctiles. Acercarse o seleccionar una lápida abre un panel accesible con los datos de la tumba y sus acciones. El terreno y los adornos ambientales son elementos estáticos; no se añade física de colisión ni una simulación autoritativa.
+- Ruta localizada `/garden` y `/es/garden`. Una página de servidor comprueba las claims con `supabase.auth.getClaims()` y confirma con `getUser()` que la cuenta tiene una identidad GitHub antes de entregar el mapa.
+- Three.js y React Three Fiber renderizan terreno y lápidas en 3D con texturas nítidas, luces de ambiente y sprites 2D que miran hacia la cámara. Cargar el lienzo en el cliente y reservar HTML para los controles, las instrucciones y las interacciones.
+- La escena ocupa toda la ventana. La barra superior incluye un acceso al cementerio sin avatar, la selección de jardín y el acceso al tour. El tour explica cómo caminar y cómo leer y dejar ofrendas al acercarse a una tumba.
+- El jugador camina con teclado o controles táctiles. La cámara acompaña al personaje, la simulación local lo mantiene dentro del terreno y la acción de proximidad abre los datos de la tumba. La vista sin avatar permite seguir moviendo la cámara y leyendo las tumbas.
 - Mostrar avatares genéricos y gestos de una lista permitida. No hay chat libre, nombres reales, fotos de perfil ni datos del perfil de GitHub en el mundo.
 
 ### 8.2 Parcelas y tumbas existentes
@@ -350,27 +351,35 @@ Este hito amplía el producto después de H9; no reemplaza el cementerio públic
 - `tombs` sigue siendo la fuente de verdad para nombre, diseño, paleta, dedicatoria, causa, fecha y ofrendas.
 - Agregar `graveyard_plots` con una relación uno a uno por tumba y columnas `tomb_id`, `slot_index`, `plot_x`, `plot_z` y `rotation`. Una migración asigna parcelas a las tumbas existentes en orden determinista y conserva su posición; la creación de tumbas nuevas reserva la siguiente parcela libre de forma atómica. Una tumba moderada como `hidden` deja de mostrarse, pero su parcela no se reasigna a otra tumba.
 - La tabla activa RLS en la misma migración, no permite escrituras directas del cliente y solo deja leer ubicaciones a cuentas no anónimas para tumbas visibles. Las consultas usan columnas explícitas.
+- `garden_rooms(slug, name_en, name_es, sort_order, enabled)` ofrece instancias distintas del mismo catálogo. Inicialmente, Sendero de los faroles, Arboleda de los sauces y Camino de luna. Los visitantes de cada sala se ven entre sí, y las ofrendas quedan asociadas a la tumba compartida.
 
 ### 8.3 Acceso y tiempo real
 
-- El proveedor sigue siendo Supabase Auth con GitHub OAuth. Comprobar `is_anonymous = false` en la ruta de servidor y, como defensa en profundidad, en RLS, RPC `react` y Edge Function `comment`. El rol Supabase `authenticated` por sí solo no basta, porque también lo usan las sesiones anónimas.
+- El proveedor sigue siendo Supabase Auth con GitHub OAuth. Comprobar las claims y la identidad GitHub en la ruta de servidor y, como defensa en profundidad, `is_anonymous = false` en RLS, RPC `react` y Edge Function `comment`. Mantener GitHub como único proveedor permanente habilitado en Supabase Auth; el rol `authenticated` por sí solo no basta, porque también lo usan las sesiones anónimas.
 - Velas y flores reutilizan `reactions` y `react`; las notas reutilizan `comments` y la Edge Function `comment`, con sus límites y moderación. No se introduce un sistema de mensajes paralelo. En el mapa no se anuncia ni se difunde texto de usuario por Realtime.
-- Supabase Realtime transporta los estados efímeros por WebSocket en el canal privado inicial `garden:1`, con políticas RLS en `realtime.messages` que exijan una cuenta no anónima. Presence registra quién está conectado; Broadcast envía posición discreta (`x`, `z`), dirección (`heading`) y gesto permitido (`emote`) a una frecuencia limitada (objetivo inicial: 5–10 actualizaciones por segundo, sujeto a prueba de carga). La interfaz interpola el movimiento entre actualizaciones.
+- Supabase Realtime transporta los avatares por WebSocket en el canal privado `garden:<slug>`. Las políticas RLS de `realtime.messages` exigen una cuenta no anónima y una sala habilitada. Presence registra quién está conectado. Broadcast envía posición (`x`, `z`), dirección y gestos permitidos; la frecuencia se adapta al número de participantes para limitar el fan-out a unos 20 eventos por segundo por sala. La interfaz interpola el movimiento entre actualizaciones. El cliente acepta solo las claves, tipos y rangos previstos, ya que Supabase comprueba los permisos por extensión al autorizar el acceso al canal.
 - Las posiciones no se escriben en PostgreSQL y desaparecen al salir. Los eventos actuales de base de datos para tumbas y comentarios conservan su payload `{id}`; el cliente vuelve a leer el registro bajo RLS. No se exponen UUID de usuario ni identificadores de GitHub en los mensajes de movimiento.
 - `agent.md` permite expresamente esta excepción acotada para mensajes de avatar tipados, pequeños, temporales y privados; la regla de payload `{id}` se mantiene para los Broadcast originados en triggers de base de datos.
 
-### 8.4 Rendimiento, moderación y accesibilidad
+### 8.4 Encuentros
 
-- Reutilizar símbolos SVG y clases CSS para vegetación, parcelas y lápidas. Mantener la escena ligera, moverla con transformaciones CSS y renderizar solo los marcadores visibles en el área actual; evitar filtros y efectos de gran costo en dispositivos móviles.
-- La primera versión pagina la lectura de tumbas en el servidor y recorta los marcadores por viewport en el cliente. Si el volumen supera lo razonable para descargar el catálogo completo, cambiar a consultas espaciales por área. Limitar movimiento a un máximo de 9 actualizaciones por segundo, mantener pequeños los mensajes, limpiar canales al desmontar el mapa y manejar reconexiones con Presence sin guardar ubicaciones. Medir consumo y fluidez con el volumen de usuarios objetivo antes de fijar límites de sala.
+- `map_event_zones` asigna a una sala círculos y rectángulos en las coordenadas `x,z` de las parcelas. La configuración define la probabilidad por cada 20 unidades de mundo y el tiempo de espera tras un encuentro. `map_event_definitions` añade textos curados en ambos idiomas, peso de selección, duración y clave opcional de recurso visual.
+- El motor toma dos posiciones confirmadas del personaje y mide la longitud del segmento que queda dentro de la zona. Para ese tramo de longitud `d`, la probabilidad es `1 - (1 - r)^(d / 20)`, donde `r` es la probabilidad configurada. Detenerse o reaparecer no cuenta como distancia.
+- Cuando se activa una zona, el motor elige un evento según su peso y favorece una variante distinta de la anterior cuando está disponible. Una espera general evita encuentros simultáneos y cada zona tiene su propia pausa. La bruma, las luciérnagas, los personajes amistosos y los mensajes se muestran localmente. Si más adelante se guarda progreso narrativo, una Edge Function validará la cuenta y la espera de forma independiente.
+
+### 8.5 Rendimiento, moderación y accesibilidad
+
+- Compartir geometrías y materiales entre elementos repetidos y limitar los efectos a la zona visible. Mantener resolución y sombras moderadas en móviles y usar un directorio HTML como alternativa cuando no se pueda iniciar la escena. El límite de fan-out se calcula por sala; confirmar el consumo agregado y el plan de Realtime del proyecto antes de abrir las salas a mucha concurrencia.
+- Paginar la lectura de tumbas en el servidor y pasar a consultas espaciales por área cuando crezca el catálogo. Mantener pequeños los mensajes de posición, limpiar canales al cambiar de sala y recuperar la presencia al reconectar. Medir consumo y fluidez con el volumen de usuarios objetivo antes de fijar límites de sala.
 - Mantener las reglas de tono de `agent.md`: sin iconografía religiosa ni motivos macabros. Los gestos son una enumeración cerrada; no se admiten texto, enlaces, imágenes subidas ni acciones que bloqueen o acosen a otros visitantes. Las notas conservan la moderación existente y la visibilidad de `flagged`/`hidden` definida en la sección 5.
 - Toda acción de mapa funciona con teclado y táctil; incluir alternativa HTML accesible para localizar y abrir tumbas, foco visible, objetivos táctiles amplios y soporte para `prefers-reduced-motion`. Si la escena interactiva no se puede iniciar, ofrecer esa alternativa en vez de bloquear el acceso al contenido.
 
-### 8.5 Criterios de aceptación de H10
+### 8.6 Criterios de aceptación de H10
 
-1. Todas las tumbas visibles que ya estaban en la base aparecen una sola vez y conservan la misma parcela al recargar; una tumba nueva recibe una parcela libre sin mover las anteriores.
-2. Una cuenta de GitHub puede entrar al mapa. Una sesión anónima o visitante sin sesión no puede leer `graveyard_plots`, unirse a canales privados, ni reaccionar o publicar notas desde el mapa, el feed o el detalle, incluso llamando directamente a RPC/Edge Functions. La lectura pública permanece y la creación anónima de tumbas sigue disponible.
-3. Dos cuentas en navegadores distintos se ven en la misma área, observan gestos permitidos en tiempo real y dejan de ver el avatar al desconectarse. El tráfico de posición no crea ni actualiza filas persistentes.
+1. Cada sala muestra una vez las tumbas visibles que ya estaban en la base. Una tumba nueva recibe una parcela libre y las existentes conservan su lugar.
+2. Una cuenta de GitHub puede entrar en una sala habilitada. RLS rechaza el acceso de las sesiones anónimas al mapa, sus tablas y sus canales privados. La RPC y Edge Function rechazan sus reacciones y notas. La lectura pública y la creación de tumbas siguen disponibles.
+3. Dos cuentas en navegadores distintos se ven en la misma sala y se pueden saludar. Al cambiar de sala o desconectarse, dejan de verse. El tráfico de posición no crea ni actualiza filas persistentes.
 4. Las velas, flores y notas mantienen los límites, la visibilidad y el flujo de moderación existentes. Ningún canal de avatares contiene texto libre, UUID, correo, nombre real ni perfil de GitHub.
-5. El mapa funciona en móvil y escritorio, las lápidas se pueden recorrer y activar con teclado, la lista alternativa es accesible, el movimiento reducido se respeta y la interfaz degrada correctamente si falla la escena interactiva.
-6. En el dispositivo móvil de referencia, la escena mantiene al menos 30 FPS; en escritorio, al menos 60 FPS con la cantidad objetivo de parcelas y visitantes definida para la prueba de carga.
+5. La escena llena la pantalla en móvil y escritorio. La vista superior permite volver al cementerio sin avatar, cambiar de sala y reabrir el tour. Las tumbas se pueden recorrer y activar con teclado y táctil, se respeta el movimiento reducido y el directorio funciona si la escena interactiva no está disponible.
+6. Los encuentros aparecen durante el recorrido dentro de las zonas y respetan el tiempo de espera. El contador de fotogramas no interviene en la probabilidad.
+7. La evaluación de rendimiento usa un objetivo de 30 FPS en el móvil de referencia y 60 FPS en escritorio con un volumen acordado de tumbas y visitantes.

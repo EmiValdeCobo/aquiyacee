@@ -71,6 +71,7 @@
     "disconnected": "Connection paused",
     "movementHelp": "Use W, A, S, D or the direction buttons to walk. Use arrow keys or drag the ground to look around; use the wheel to zoom.",
     "movementLabel": "Move your visitor",
+    "viewMovementLabel": "Navigate the garden without an avatar",
     "moveNorth": "Move north",
     "moveSouth": "Move south",
     "moveEast": "Move east",
@@ -95,7 +96,49 @@
     "notesHeading": "Words left here",
     "noNotes": "No notes here yet. You can leave a few kind words.",
     "viewGrave": "Open the full grave page",
-    "visitorAccessible": "A visitor in the garden"
+    "visitorAccessible": "A visitor in the garden",
+    "viewMode": "View without avatar",
+    "exploreMode": "Explore with avatar",
+    "roomsButton": "Change garden",
+    "tourButton": "How to play",
+    "directoryButton": "Grave directory",
+    "directoryClose": "Close directory",
+    "touchHelp": "Explore the garden with the arrow buttons. Walk up to a grave and press Interact.",
+    "interact": "Interact",
+    "nearbyPrompt": "You are near {name}",
+    "eventDismiss": "Continue walking",
+    "modeDescription": "Choose how to explore this garden",
+    "sceneFallback": "The 3D scene could not start. Open the directory to visit a grave.",
+    "tour": {
+      "title": "A walk through the garden",
+      "stepLabel": "Step {step} of {total}",
+      "controlsTitle": "Follow the paths",
+      "controlsBody": "Use W, A, S, D or the arrow keys to walk. On a phone, tap the on-screen arrows. Drag the ground to look around.",
+      "graveTitle": "Visit a grave",
+      "graveBody": "Walk up to a headstone. When you are close, press E or Interact to read the project story.",
+      "offeringsTitle": "Leave an offering",
+      "offeringsBody": "Light a candle, leave a flower, or write a kind note. Notes are reviewed before they appear.",
+      "roomsTitle": "Visit other gardens",
+      "roomsBody": "Each garden is a different shared room. Switch rooms to meet other visitors; the graves are in every garden.",
+      "skip": "Skip tour",
+      "back": "Back",
+      "next": "Next",
+      "finish": "Start exploring"
+    },
+    "rooms": {
+      "title": "Choose a garden",
+      "description": "Each garden is a shared room. The graves stay the same while the visitors change.",
+      "close": "Close gardens",
+      "empty": "No gardens are available right now.",
+      "join": "Enter {name}",
+      "enter": "Enter",
+      "current": "You are here",
+      "onlineCount": "{count, plural, one {# visitor} other {# visitors}}"
+    },
+    "events": {
+      "title": "A moment along the path",
+      "close": "Close encounter"
+    }
   },
   "Bury": {
     "title": "Lay a project to rest",
