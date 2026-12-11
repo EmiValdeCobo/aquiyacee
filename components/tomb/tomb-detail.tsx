@@ -73,6 +73,9 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
   const [commentMessage, setCommentMessage] = useState('');
   const [commentErrors, setCommentErrors] = useState<CommentFieldErrors>({});
   const captchaContainer = useRef<HTMLDivElement>(null);
+  const similarCount = tomb && similar
+    ? Math.max(0, similar.similar_count + tomb.same_idea_count - initialTomb.same_idea_count)
+    : 0;
 
   useEffect(() => {
     if (!hasSupabaseEnv()) return;
@@ -328,9 +331,9 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
         <div ref={captchaContainer} className="captcha-widget" aria-hidden="true" />
       </section>
 
-      {similar && similar.similar_count > 0 && (
+      {similar && similarCount > 0 && (
         <section className="tomb-similar">
-          <h2>{t('similar', { count: similar.similar_count })}</h2>
+          <h2>{t('similar', { count: similarCount })}</h2>
           {similar.tombs.length > 0 && (
             <ul>
               {similar.tombs.map((item) => (
