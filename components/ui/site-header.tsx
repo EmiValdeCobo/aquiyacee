@@ -21,6 +21,7 @@ export async function SiteHeader() {
           </Link>
           <LocaleSwitcher label={t('language')} />
           <Link href="/bury" className="btn btn-primary">
+            <span className="nav-plus" aria-hidden="true">+</span>
             {t('bury')}
           </Link>
         </nav>

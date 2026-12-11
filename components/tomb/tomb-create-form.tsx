@@ -6,11 +6,10 @@ import { useRouter } from '@/i18n/navigation';
 import { Constants } from '@/lib/database.types';
 import { createClient } from '@/lib/supabase/client';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
-import { DEATH_CAUSES, tombCreateSchema } from '@/supabase/functions/_shared/schemas.ts';
+import { DEATH_CAUSES, DESIGNS, tombCreateSchema } from '@/supabase/functions/_shared/schemas.ts';
 import { loadTurnstile, requestTurnstileToken } from '@/lib/turnstile';
 import { Tombstone } from './tombstone';
 
-const DESIGNS = Constants.public.Enums.tomb_design;
 const PALETTES = Constants.public.Enums.tomb_palette;
 const FORM_FIELDS = [
   'project_name',
@@ -62,8 +61,7 @@ export function TombCreateForm({ locale }: { locale: Locale }) {
   const formRef = useRef<HTMLFormElement>(null);
   const captchaRef = useRef<HTMLDivElement>(null);
   const [projectName, setProjectName] = useState('');
-  const [githubUsername, setGithubUsername] = useState('');
-  const [design, setDesign] = useState<(typeof DESIGNS)[number]>('classic');
+  const [design, setDesign] = useState<(typeof DESIGNS)[number]>('arch');
   const [palette, setPalette] = useState<(typeof PALETTES)[number]>('granite');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState('');
@@ -220,7 +218,6 @@ export function TombCreateForm({ locale }: { locale: Locale }) {
                 required
                 aria-invalid={Boolean(fieldErrors.github_username)}
                 aria-describedby={describedBy('github_username')}
-                onChange={(event) => setGithubUsername(event.currentTarget.value)}
               />
             </div>
             {fieldErrors.github_username && <p className="field-error" id="github_username-error">{fieldErrors.github_username}</p>}
@@ -326,7 +323,6 @@ export function TombCreateForm({ locale }: { locale: Locale }) {
                 >
                   <Tombstone
                     name={projectName || t('previewName')}
-                    username={githubUsername.trim() || t('previewUsername')}
                     design={choice}
                     palette={palette}
                     size="small"
@@ -367,7 +363,6 @@ export function TombCreateForm({ locale }: { locale: Locale }) {
         <h2 id="bury-preview-heading">{t('preview')}</h2>
         <Tombstone
           name={projectName.trim() || t('previewName')}
-          username={githubUsername.trim() || t('previewUsername')}
           design={design}
           palette={palette}
           size="large"

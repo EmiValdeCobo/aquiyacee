@@ -313,8 +313,8 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
           <GitHubAuthButton />
         </section>
       )}
-      <TombCard tomb={tomb} locale={locale} />
-      <section className="reaction-panel" aria-labelledby="reaction-heading">
+      <TombCard tomb={tomb} locale={locale} variant="detail" />
+      <section className="reaction-panel" id="offerings" aria-labelledby="reaction-heading">
         <h2 id="reaction-heading" className="sr-only">{interactions('heading')}</h2>
         <p aria-live="polite">
           {interactions('counts', { candles: tomb.candle_count, flowers: tomb.flower_count })}
