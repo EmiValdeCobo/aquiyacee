@@ -75,6 +75,20 @@
   white-space: nowrap;
 }
 
+.ambiencePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  border: 1px solid var(--hud-edge);
+  border-radius: 999px;
+  padding: 5px 10px;
+  color: var(--hud-muted);
+  background: rgb(255 255 255 / 5%);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
 .button,
 .primaryButton,
 .quietButton,
@@ -178,6 +192,36 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+
+.emoteGroup {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 5px;
+}
+
+.emoteButton {
+  display: grid;
+  min-width: 42px;
+  min-height: 42px;
+  place-items: center;
+  border: 1px solid var(--hud-edge);
+  border-radius: 8px;
+  color: var(--hud-ink);
+  background: var(--hud);
+  box-shadow: 0 5px 16px rgb(0 0 0 / 18%);
+  cursor: pointer;
+  font-size: 1.22rem;
+  line-height: 1;
+}
+
+.emoteButton:hover,
+.emoteButton:focus-visible {
+  border-color: #f0c77b;
+  background: rgb(255 255 255 / 14%);
+}
+
+.emoteButton:active { transform: translateY(1px); }
 
 .hint,
 .nearby,
@@ -472,6 +516,8 @@
   .primaryButton,
   .quietButton { min-height: 40px; padding: 7px 8px; font-size: 0.78rem; }
   .brand { display: none; }
+  .ambiencePill { width: 36px; justify-content: center; padding-inline: 4px; }
+  .ambienceText { display: none; }
   .status { gap: 5px; font-size: 0.72rem; }
   .visitorCount { padding-left: 5px; }
   .bottomBar { inset-inline: 10px; }
@@ -496,6 +542,8 @@
   .bottomBar { align-items: end; }
   .bottomActions { max-width: 52%; }
   .bottomActions .button { max-width: 118px; white-space: normal; }
+  .emoteGroup { gap: 3px; }
+  .emoteButton { min-width: 34px; min-height: 38px; font-size: 1.05rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
