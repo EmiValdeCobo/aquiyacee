@@ -128,7 +128,7 @@ Deno.test("thresholds", () => {
   assertEquals(t("spam", 0.49), "approved");
   assertEquals(t("mockery", 0.99), "flagged");
   assertEquals(t("profanity", 0.6), "flagged");
-  assertEquals(t("profanity", 0.3), "approved");
+  assertEquals(t("profanity", 0.3), "flagged");
   assertEquals(t("none", 1), "approved");
   assertEquals(t("sexual", 0.1, true), "hidden");
 });
