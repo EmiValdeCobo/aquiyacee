@@ -16,13 +16,16 @@
     "test:e2e": "node scripts/test-e2e.mjs"
   },
   "dependencies": {
+    "@react-three/fiber": "^9.8.2",
     "@supabase/ssr": "latest",
     "@supabase/supabase-js": "latest",
+    "@types/three": "^0.187.0",
     "next": "latest",
     "next-intl": "latest",
     "react": "latest",
     "react-dom": "latest",
     "server-only": "latest",
+    "three": "^0.187.0",
     "zod": "3.24.0"
   },
   "devDependencies": {

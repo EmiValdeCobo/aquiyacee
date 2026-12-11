@@ -71,6 +71,7 @@
     "disconnected": "Conexión en pausa",
     "movementHelp": "Usa W, A, S, D o los botones de dirección para caminar. Usa las flechas del teclado o arrastra el suelo para mirar; con la rueda acercas o alejas.",
     "movementLabel": "Mover a tu visitante",
+    "viewMovementLabel": "Recorrer el jardín sin avatar",
     "moveNorth": "Mover al norte",
     "moveSouth": "Mover al sur",
     "moveEast": "Mover al este",
@@ -95,7 +96,49 @@
     "notesHeading": "Palabras que dejaron",
     "noNotes": "Todavía no hay notas. Puedes dejar unas palabras amables.",
     "viewGrave": "Abrir la página completa de la tumba",
-    "visitorAccessible": "Una persona visita el jardín"
+    "visitorAccessible": "Una persona visita el jardín",
+    "viewMode": "Ver sin avatar",
+    "exploreMode": "Explorar con avatar",
+    "roomsButton": "Cambiar jardín",
+    "tourButton": "Cómo se juega",
+    "directoryButton": "Directorio de tumbas",
+    "directoryClose": "Cerrar directorio",
+    "touchHelp": "Recorre el jardín con las flechas. Acércate a una tumba y pulsa Interactuar.",
+    "interact": "Interactuar",
+    "nearbyPrompt": "Estás cerca de {name}",
+    "eventDismiss": "Continuar el recorrido",
+    "modeDescription": "Elige cómo recorrer este jardín",
+    "sceneFallback": "No se pudo iniciar la escena 3D. Abre el directorio para visitar una tumba.",
+    "tour": {
+      "title": "Un paseo por el jardín",
+      "stepLabel": "Paso {step} de {total}",
+      "controlsTitle": "Recorre los senderos",
+      "controlsBody": "Usa W, A, S, D o las flechas para caminar. En el móvil, toca las flechas de la pantalla. Arrastra el suelo para mirar alrededor.",
+      "graveTitle": "Acércate a una tumba",
+      "graveBody": "Camina hasta una lápida. Cuando estés cerca, pulsa E o Interactuar para leer la historia del proyecto.",
+      "offeringsTitle": "Deja una ofrenda",
+      "offeringsBody": "Enciende una vela, deja una flor o escribe una nota amable. Las notas pasan por revisión antes de publicarse.",
+      "roomsTitle": "Visita otros jardines",
+      "roomsBody": "Cada jardín es una sala compartida distinta. Cambia de sala para encontrarte con otras personas; las tumbas están en todos los jardines.",
+      "skip": "Saltar recorrido",
+      "back": "Anterior",
+      "next": "Siguiente",
+      "finish": "Empezar a explorar"
+    },
+    "rooms": {
+      "title": "Elige un jardín",
+      "description": "Cada jardín es una sala compartida. Las tumbas son las mismas y las personas presentes cambian.",
+      "close": "Cerrar jardines",
+      "empty": "No hay jardines disponibles ahora.",
+      "join": "Entrar a {name}",
+      "enter": "Entrar",
+      "current": "Estás aquí",
+      "onlineCount": "{count, plural, one {# visitante} other {# visitantes}}"
+    },
+    "events": {
+      "title": "Un momento en el camino",
+      "close": "Cerrar encuentro"
+    }
   },
   "Bury": {
     "title": "Dar descanso a un proyecto",

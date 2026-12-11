@@ -1,0 +1,135 @@
+.dialog {
+  box-sizing: border-box;
+  width: min(100% - 2rem, 33rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  color-scheme: dark;
+  background: var(--panel, #181b22);
+  border: 1px solid var(--panel-line, #4d584c);
+  border-radius: 1rem;
+  box-shadow: 0 1rem 3.5rem #0b110bc2;
+}
+
+.dialog::backdrop {
+  background: #0b120ecc;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.header h2 {
+  margin: 0;
+  font-family: var(--f-engrave, Georgia, serif);
+  font-size: clamp(1.6rem, 4vw, 2rem);
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.close,
+.join {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+}
+
+.close {
+  flex: 0 0 auto;
+  color: var(--text);
+  background: transparent;
+  border-color: var(--panel-line);
+}
+
+.close span {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.description,
+.empty {
+  margin: .6rem 0 1.2rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.rooms {
+  display: grid;
+  gap: .5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.room {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .75rem;
+  background: #bbc9b20c;
+  border: 1px solid var(--panel-line);
+  border-radius: .65rem;
+}
+
+.room[aria-current='true'] {
+  background: #a6b89b19;
+}
+
+.roomName {
+  display: grid;
+  gap: .2rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.presence,
+.current {
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 400;
+}
+
+.current {
+  text-align: right;
+}
+
+.join {
+  flex: 0 0 auto;
+  padding-inline: .9rem;
+  color: var(--on-candle);
+  background: var(--candle);
+  font-weight: 600;
+}
+
+.join:hover {
+  filter: brightness(1.12);
+}
+
+.close:hover {
+  background: #bbc9b225;
+}
+
+.join:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--candle);
+  outline-offset: 3px;
+}
+
+@media (max-width: 30rem) {
+  .room {
+    align-items: flex-start;
+  }
+}

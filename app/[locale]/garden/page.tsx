@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { GitHubAuthButton } from '@/components/ui/github-auth-button';
-import { GardenMap } from '@/components/garden/garden-map';
+import { GardenExperience } from '@/components/garden/garden-experience';
+import { parseGardenRooms, type GardenRoom } from '@/components/garden/rooms';
 import type { GardenTomb } from '@/components/garden/types';
+import type { GardenEventDefinition, GardenEventZone } from '@/lib/garden/event-triggers';
 import { createClient as createServerClient, getClaims } from '@/lib/supabase/server';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
 import { PUBLIC_TOMB_COLUMNS, type PublicTomb } from '@/lib/supabase/queries';
@@ -16,6 +18,8 @@ type GardenPlotRow = {
   plot_z: number;
   rotation: number;
 };
+
+type GardenEvents = { zones: GardenEventZone[]; definitions: GardenEventDefinition[] };
 
 const PAGE_SIZE = 200;
 
@@ -88,6 +92,34 @@ async function readGardenTombs(): Promise<GardenTomb[]> {
   });
 }
 
+async function readGardenRooms(): Promise<GardenRoom[]> {
+  const supabase = await createServerClient();
+  const mapClient = supabase as unknown as SupabaseClient;
+  const { data, error } = await mapClient
+    .from('garden_rooms')
+    .select('slug, name_en, name_es, sort_order, enabled')
+    .order('sort_order', { ascending: true });
+  if (error) throw error;
+  return parseGardenRooms(data);
+}
+
+async function readGardenEvents(): Promise<GardenEvents> {
+  const supabase = await createServerClient();
+  const mapClient = supabase as unknown as SupabaseClient;
+  const [zoneResult, definitionResult] = await Promise.all([
+    mapClient.from('map_event_zones')
+      .select('id, room_slug, shape, x, z, radius, half_width, half_depth, chance_per_20m, cooldown_seconds'),
+    mapClient.from('map_event_definitions')
+      .select('id, zone_id, kind, weight, title_en, title_es, body_en, body_es, sprite_asset, duration_seconds'),
+  ]);
+  if (zoneResult.error) throw zoneResult.error;
+  if (definitionResult.error) throw definitionResult.error;
+  return {
+    zones: (zoneResult.data ?? []) as GardenEventZone[],
+    definitions: (definitionResult.data ?? []) as GardenEventDefinition[],
+  };
+}
+
 export default async function GardenPage({ params }: PageProps<'/[locale]/garden'>) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -104,7 +136,10 @@ export default async function GardenPage({ params }: PageProps<'/[locale]/garden
   }
 
   const claims = await getClaims();
-  if (!claims || claims.is_anonymous !== false) {
+  const authClient = await createServerClient();
+  const { data: { user } } = await authClient.auth.getUser();
+  const hasGithubIdentity = Boolean(user?.identities?.some((identity) => identity.provider === 'github'));
+  if (!claims || claims.is_anonymous !== false || !user || user.id !== claims.sub || !hasGithubIdentity) {
     return (
       <>
         <header className="intro"><h1>{t('signInTitle')}</h1></header>
@@ -118,8 +153,10 @@ export default async function GardenPage({ params }: PageProps<'/[locale]/garden
   }
 
   let tombs: GardenTomb[];
+  let rooms: GardenRoom[];
+  let events: GardenEvents;
   try {
-    tombs = await readGardenTombs();
+    [tombs, rooms, events] = await Promise.all([readGardenTombs(), readGardenRooms(), readGardenEvents()]);
   } catch {
     return (
       <>
@@ -129,13 +166,16 @@ export default async function GardenPage({ params }: PageProps<'/[locale]/garden
     );
   }
 
+  if (rooms.length === 0) {
+    return <section className="panel"><p>{t('empty')}</p></section>;
+  }
   return (
-    <>
-      <header className="intro garden-intro">
-        <h1>{t('title')}</h1>
-        <p>{t('lead')}</p>
-      </header>
-      <GardenMap tombs={tombs} locale={language} />
-    </>
+    <GardenExperience
+      tombs={tombs}
+      locale={language}
+      rooms={rooms}
+      zones={events.zones}
+      definitions={events.definitions}
+    />
   );
 }
