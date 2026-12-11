@@ -131,6 +131,7 @@ export type Database = {
       reactions: {
         Row: {
           actor_id: string
+          created_at: string
           day: string
           kind: Database["public"]["Enums"]["reaction_kind"]
           tomb_id: string
@@ -138,12 +139,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actor_id: string
+          created_at?: string
           day?: string
           kind: Database["public"]["Enums"]["reaction_kind"]
           tomb_id: string
         }
         Update: {
           actor_id?: string
+          created_at?: string
           day?: string
           kind?: Database["public"]["Enums"]["reaction_kind"]
           tomb_id?: string
@@ -336,7 +339,16 @@ export type Database = {
       moderation_status: "pending" | "approved" | "flagged" | "hidden"
       moderation_target: "tomb" | "comment"
       reaction_kind: "candle" | "flower"
-      tomb_design: "classic" | "slab" | "obelisk" | "pixel"
+      tomb_design:
+        | "classic"
+        | "slab"
+        | "obelisk"
+        | "pixel"
+        | "arch"
+        | "cross"
+        | "celtic"
+        | "old"
+        | "gothic"
       tomb_palette:
         | "granite"
         | "marble"
@@ -503,7 +515,17 @@ export const Constants = {
       moderation_status: ["pending", "approved", "flagged", "hidden"],
       moderation_target: ["tomb", "comment"],
       reaction_kind: ["candle", "flower"],
-      tomb_design: ["classic", "slab", "obelisk", "pixel"],
+      tomb_design: [
+        "classic",
+        "slab",
+        "obelisk",
+        "pixel",
+        "arch",
+        "cross",
+        "celtic",
+        "old",
+        "gothic",
+      ],
       tomb_palette: ["granite", "marble", "sandstone", "slate", "moss", "dusk"],
     },
   },
