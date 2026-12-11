@@ -114,6 +114,8 @@
       "stepLabel": "Paso {step} de {total}",
       "controlsTitle": "Recorre los senderos",
       "controlsBody": "Usa W, A, S, D o las flechas para caminar. En el móvil, toca las flechas de la pantalla. Arrastra el suelo para mirar alrededor.",
+      "greetingsTitle": "Saluda a quienes te visitan",
+      "greetingsBody": "Usa los botones de emoji para saludar o compartir un corazón, una flor o un destello con otras personas. El gesto desaparece al poco tiempo.",
       "graveTitle": "Acércate a una tumba",
       "graveBody": "Camina hasta una lápida. Cuando estés cerca, pulsa E o Interactuar para leer la historia del proyecto.",
       "offeringsTitle": "Deja una ofrenda",
@@ -137,7 +139,31 @@
     },
     "events": {
       "title": "Un momento en el camino",
-      "close": "Cerrar encuentro"
+      "close": "Cerrar encuentro",
+      "mournerTitle": "Un recuerdo pequeño",
+      "mournerBody": "Una niña recuerda el pequeño juego que soñaba crear. Deja una flor y una lágrima antes de seguir su camino.",
+      "watcherTitle": "Una presencia tranquila",
+      "watcherBody": "Un espíritu amable se detiene junto a una lápida y acompaña la idea que descansa allí."
+    },
+    "emotes": {
+      "label": "Enviar un saludo amable",
+      "wave": "Saludar a quienes visitan",
+      "heart": "Enviar un corazón",
+      "flower": "Ofrecer una flor",
+      "sparkles": "Enviar un destello"
+    },
+    "ambience": {
+      "dawn": "Amanecer",
+      "day": "Día",
+      "dusk": "Atardecer",
+      "night": "Noche",
+      "spring": "Primavera",
+      "summer": "Verano",
+      "autumn": "Otoño",
+      "winter": "Invierno",
+      "rain": "Lluvia",
+      "clear": "Despejado",
+      "summary": "{period}, {season}, {weather}"
     }
   },
   "Bury": {

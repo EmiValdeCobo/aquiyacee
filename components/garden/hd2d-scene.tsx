@@ -3,26 +3,32 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Component, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import * as THREE from 'three';
+import type { GardenAmbience } from '@/lib/garden/ambience';
 import type { GardenTomb } from './types';
 import styles from './hd2d-scene.module.css';
 
 export type ScenePosition = { x: number; z: number };
 export type SceneDirection = 'north' | 'south' | 'west' | 'east';
+export type GardenEmote = 'wave' | 'heart' | 'flower' | 'sparkles';
 export type SceneVisitor = ScenePosition & {
   visitorId: string;
   direction: SceneDirection;
   tone: number;
-  gesture: 'wave' | null;
+  emote: GardenEmote | null;
 };
-export type SceneEncounter = ScenePosition & { kind: 'ghost' | 'fireflies' | 'mist' | 'message' };
+export type SceneEncounter = ScenePosition & {
+  kind: 'ghost' | 'fireflies' | 'mist' | 'message' | 'mourner' | 'watcher';
+  focus?: ScenePosition;
+};
 export type HD2DSceneProps = {
   tombs: GardenTomb[];
   roomSlug?: string;
   player: ScenePosition;
   direction?: SceneDirection;
   tone?: number;
-  waving?: boolean;
+  emote?: GardenEmote | null;
   visitors?: SceneVisitor[];
+  ambience?: GardenAmbience;
   showAvatar?: boolean;
   paused?: boolean;
   touchDirection?: SceneDirection | null;
@@ -172,15 +178,19 @@ function treeTexture(css: CSSStyleDeclaration, variant: number, willow: boolean)
   });
 }
 
-function personTexture(css: CSSStyleDeclaration, tone: number, direction: SceneDirection, waving: boolean) {
+function personTexture(css: CSSStyleDeclaration, tone: number, direction: SceneDirection, waving: boolean, stride: number) {
   const p = palette(css, 'person');
   const coat = palette(css, 'clothing')(tone % 4);
   const back = direction === 'north';
   return paint(20, 28, (pen) => {
     if (direction === 'west') { pen.translate(20, 0); pen.scale(-1, 1); }
     // Boots, coat, satchel, face and hair, ordered from back to front.
-    rect(pen, p(0), 5, 22, 4, 5); rect(pen, p(0), 11, 22, 4, 5);
-    rect(pen, p(7), 6, 23, 2, 2); rect(pen, p(7), 12, 23, 2, 2);
+    const leftStep = stride === 1 ? -1 : stride === 2 ? 1 : 0;
+    const rightStep = stride === 1 ? 1 : stride === 2 ? -1 : 0;
+    rect(pen, p(0), 5 + leftStep, 22 + (leftStep < 0 ? 0 : leftStep), 4, 5);
+    rect(pen, p(0), 11 + rightStep, 22 + (rightStep < 0 ? 0 : rightStep), 4, 5);
+    rect(pen, p(7), 6 + leftStep, 23 + (leftStep < 0 ? 0 : leftStep), 2, 2);
+    rect(pen, p(7), 12 + rightStep, 23 + (rightStep < 0 ? 0 : rightStep), 2, 2);
     rect(pen, p(0), 4, 14, 12, 9); rect(pen, p(0), 3, 20, 14, 3);
     rect(pen, coat, 5, 15, 10, 7); rect(pen, coat, 4, 19, 12, 2);
     rect(pen, p(2), 5, 16, 2, 5);
@@ -211,6 +221,7 @@ function makeArt(element: HTMLElement, roomSlug?: string) {
   const textures: THREE.Texture[] = [];
   const keep = (texture: THREE.Texture) => { textures.push(texture); return texture; };
   const people = new Map<string, THREE.Texture>();
+  const emotes = new Map<GardenEmote, THREE.Texture>();
   const stone = (key: GardenTomb['palette'], part: string) => css.getPropertyValue(`--palette-${key}-${part}`).trim();
   return {
     css, stone,
@@ -222,6 +233,34 @@ function makeArt(element: HTMLElement, roomSlug?: string) {
       rect(pen, ghost(2), 7, 3, 6, 9); rect(pen, ghost(2), 5, 8, 10, 6);
       rect(pen, ghost(3), 7, 9, 1, 2); rect(pen, ghost(3), 12, 9, 1, 2);
       rect(pen, ghost(1), 4, 17, 3, 5); rect(pen, ghost(1), 11, 18, 3, 4);
+    })),
+    watcher: keep(paint(20, 24, (pen) => {
+      rect(pen, ghost(0), 5, 5, 10, 15); rect(pen, ghost(0), 3, 10, 14, 11);
+      rect(pen, ghost(1), 5, 7, 10, 13); rect(pen, ghost(1), 6, 3, 8, 9);
+      rect(pen, ghost(2), 6, 4, 7, 8); rect(pen, ghost(2), 5, 9, 10, 5);
+      // The lowered eye and turned hood make the spirit appear to watch the stone.
+      rect(pen, ghost(3), 11, 10, 2, 1); rect(pen, ghost(0), 11, 11, 2, 1);
+      rect(pen, ghost(1), 4, 17, 3, 5); rect(pen, ghost(1), 11, 18, 3, 4);
+    })),
+    mourner: keep(paint(20, 28, (pen) => {
+      const coat = palette(css, 'clothing')(1);
+      const petal = palette(css, 'blossom')(2);
+      rect(pen, palette(css, 'person')(0), 6, 3, 8, 8);
+      rect(pen, palette(css, 'person')(1), 5, 5, 10, 5);
+      rect(pen, palette(css, 'person')(4), 7, 7, 6, 5);
+      rect(pen, palette(css, 'person')(0), 5, 3, 10, 3);
+      rect(pen, palette(css, 'person')(1), 4, 5, 3, 7);
+      rect(pen, palette(css, 'ink')(), 12, 8, 1, 2);
+      rect(pen, palette(css, 'haze')(), 13, 10, 1, 3);
+      rect(pen, palette(css, 'haze')(), 14, 12, 1, 1);
+      rect(pen, palette(css, 'person')(0), 7, 12, 6, 2);
+      rect(pen, palette(css, 'person')(0), 5, 14, 10, 9);
+      rect(pen, coat, 6, 14, 8, 8);
+      rect(pen, coat, 4, 16, 3, 5); rect(pen, coat, 13, 16, 3, 5);
+      rect(pen, palette(css, 'person')(0), 6, 22, 4, 4);
+      rect(pen, palette(css, 'person')(0), 10, 22, 4, 4);
+      rect(pen, petal, 15, 20, 2, 2); rect(pen, palette(css, 'woods')(2), 16, 22, 1, 3);
+      rect(pen, palette(css, 'woods')(2), 14, 23, 2, 1);
     })),
     glow: keep(paint(48, 48, (pen) => {
       const grad = pen.createRadialGradient(24, 24, 0, 24, 24, 24);
@@ -240,10 +279,28 @@ function makeArt(element: HTMLElement, roomSlug?: string) {
       grad.addColorStop(0, c + 'cf'); grad.addColorStop(.4, c + '8a'); grad.addColorStop(1, c + '00');
       pen.fillStyle = grad; pen.fillRect(0, 0, 40, 40);
     })),
-    person(tone: number, direction: SceneDirection, waving: boolean) {
-      const key = `${tone % 4}/${direction}/${waving}`;
+    person(tone: number, direction: SceneDirection, waving: boolean, stride = 0) {
+      const key = `${tone % 4}/${direction}/${waving}/${stride}`;
       let texture = people.get(key);
-      if (!texture) { texture = keep(personTexture(css, tone, direction, waving)); people.set(key, texture); }
+      if (!texture) { texture = keep(personTexture(css, tone, direction, waving, stride)); people.set(key, texture); }
+      return texture;
+    },
+    emote(emote: GardenEmote) {
+      let texture = emotes.get(emote);
+      if (!texture) {
+        const glyph = { wave: '👋', heart: '💚', flower: '🌼', sparkles: '✨' }[emote];
+        texture = keep(paint(36, 32, (pen) => {
+          rect(pen, '#263732', 4, 2, 28, 23);
+          rect(pen, '#f5edd8', 5, 3, 26, 21);
+          rect(pen, '#f5edd8', 10, 24, 5, 3);
+          rect(pen, '#263732', 10, 25, 4, 2);
+          pen.font = '17px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+          pen.textAlign = 'center';
+          pen.textBaseline = 'middle';
+          pen.fillText(glyph, 18, 13);
+        }));
+        emotes.set(emote, texture);
+      }
       return texture;
     },
     dispose() { textures.forEach((t) => t.dispose()); },
@@ -429,14 +486,20 @@ const Landscape = memo(function Landscape({ art, cellX, cellZ, maxX, maxZ }: {
   </>;
 });
 
-function VisitorSprite({ art, x, z, direction, tone, waving, reduced }: {
-  art: Art; x: number; z: number; direction: SceneDirection; tone: number; waving: boolean; reduced: boolean;
+function EmoteBubble({ art, emote }: { art: Art; emote: GardenEmote }) {
+  return <sprite position={[0, .91, 0]} scale={[.36, .32, 1]}>
+    <spriteMaterial map={art.emote(emote)} transparent alphaTest={.08} depthWrite={false} />
+  </sprite>;
+}
+
+function VisitorSprite({ art, x, z, direction, tone, emote, reduced }: {
+  art: Art; x: number; z: number; direction: SceneDirection; tone: number; emote: GardenEmote | null; reduced: boolean;
 }) {
   const group = useRef<THREE.Group>(null);
   const sprite = useRef<THREE.Sprite>(null);
   const initialized = useRef(false);
   const phase = useRef(0);
-  const texture = useMemo(() => art.person(tone, direction, waving), [art, tone, direction, waving]);
+  const pose = useRef('');
   useFrame((_, delta) => {
     if (!group.current || !sprite.current) return;
     const pos = group.current.position;
@@ -445,12 +508,22 @@ function VisitorSprite({ art, x, z, direction, tone, waving, reduced }: {
     initialized.current = true;
     pos.x += (x - pos.x) * a;
     pos.z += (z - pos.z) * a;
-    phase.current += Math.min(distance, .15) * a * 22;
-    sprite.current.position.y = reduced ? 0 : Math.abs(Math.sin(phase.current)) * Math.min(.027, distance * .3);
+    const moving = distance > .025 && !reduced;
+    if (moving) phase.current += Math.min(delta, .05) * 10;
+    const stride = moving ? 1 + (Math.floor(phase.current / Math.PI) % 2) : 0;
+    const nextPose = `${tone}/${direction}/${emote === 'wave'}/${stride}`;
+    if (pose.current !== nextPose) {
+      (sprite.current.material as THREE.SpriteMaterial).map = art.person(tone, direction, emote === 'wave', stride);
+      pose.current = nextPose;
+    }
+    sprite.current.position.y = moving ? Math.abs(Math.sin(phase.current * 2)) * .035 : 0;
   });
   return <group ref={group}>
     <Shade art={art} width={.31} depth={.2} />
-    <sprite ref={sprite} center={SPRITE_FEET} scale={[.39, .546, 1]}><spriteMaterial map={texture} alphaTest={.4} /></sprite>
+    <sprite ref={sprite} center={SPRITE_FEET} scale={[.39, .546, 1]}>
+      <spriteMaterial map={art.person(tone, direction, emote === 'wave')} alphaTest={.4} />
+    </sprite>
+    {emote && <EmoteBubble art={art} emote={emote} />}
   </group>;
 }
 
@@ -464,10 +537,19 @@ function Encounter({ art, encounter, reduced }: { art: Art; encounter: SceneEnco
     if (encounter.kind === 'fireflies') effect.current.rotation.y = elapsed.current * .19;
   });
   const { kind, x, z } = encounter;
+  const turnTowardStone = encounter.focus
+    ? Math.atan2(encounter.focus.x - x, encounter.focus.z - z) * .14
+    : 0;
   const color = palette(art.css, 'light')(1);
-  return <group position={[x, 0, z]}><group ref={effect}>
+  return <group position={[x, 0, z]} rotation-y={kind === 'watcher' || kind === 'mourner' ? turnTowardStone : 0}><group ref={effect}>
     {kind === 'ghost' && <sprite position={[0, .13, 0]} center={SPRITE_FEET} scale={[.47, .57, 1]}>
       <spriteMaterial map={art.ghost} transparent opacity={.93} depthWrite={false} />
+    </sprite>}
+    {kind === 'watcher' && <sprite position={[0, .13, 0]} center={SPRITE_FEET} scale={[.47, .57, 1]}>
+      <spriteMaterial map={art.watcher} transparent opacity={.94} depthWrite={false} />
+    </sprite>}
+    {kind === 'mourner' && <sprite position={[0, .13, 0]} center={SPRITE_FEET} scale={[.4, .56, 1]}>
+      <spriteMaterial map={art.mourner} transparent alphaTest={.35} depthWrite={false} />
     </sprite>}
     {kind === 'fireflies' && Array.from({ length: 13 }, (_, i) => <sprite key={i}
       position={[Math.sin(i * 12.23) * .59, .13 + (i % 5) * .11, Math.cos(i * 5.123) * .54]} scale={[.14, .14, 1]}>
@@ -482,6 +564,66 @@ function Encounter({ art, encounter, reduced }: { art: Art; encounter: SceneEnco
       <Block at={[0, .02, .021]} size={[.13, .014, .012]} color={palette(art.css, 'bark')(1)} />
     </group>}
   </group></group>;
+}
+
+type AmbientParticleKind = 'petal' | 'leaf';
+type AmbientParticle = { originX: number; x: number; y: number; z: number; speed: number; phase: number; drift: number };
+
+function AmbientParticles({ kind, center }: { kind: AmbientParticleKind; center: ScenePosition }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const count = 18;
+  const geometry = useMemo(() => new THREE.BoxGeometry(.065, .035, .018), []);
+  const material = useMemo(() => new THREE.MeshBasicMaterial({
+    color: kind === 'leaf' ? '#dca35c' : '#efc2ce',
+    transparent: true,
+    opacity: .78,
+    depthWrite: false,
+  }), [kind]);
+  const particles = useRef<AmbientParticle[] | null>(null);
+  if (particles.current === null) {
+    const random = noise(kind === 'leaf' ? 443 : 293);
+    particles.current = Array.from({ length: count }, () => {
+      const originX = (random() - .5) * 9;
+      return {
+        originX,
+        x: originX,
+        y: .25 + random() * 4.1,
+        z: (random() - .5) * 9,
+        speed: .2 + random() * .22,
+        phase: random() * Math.PI * 2,
+        drift: .16 + random() * .42,
+      } satisfies AmbientParticle;
+    });
+  }
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
+  useFrame((_, delta) => {
+    if (!mesh.current) return;
+    const activeParticles = particles.current;
+    if (!activeParticles) return;
+    const dt = Math.min(delta, .05);
+    for (let index = 0; index < activeParticles.length; index++) {
+      const particle = activeParticles[index]!;
+      particle.phase += dt;
+      particle.y -= particle.speed * dt;
+      particle.x = particle.originX + Math.sin(particle.phase * 1.4) * particle.drift;
+      if (particle.y < .05) {
+        particle.y = 4.2;
+        particle.phase = 0;
+        particle.x = particle.originX;
+      }
+      dummy.position.set(particle.x, particle.y, particle.z);
+      dummy.rotation.set(0, 0, Math.sin(particle.phase) * .4);
+      const scale = .7 + Math.sin(particle.phase * 2) * .2;
+      dummy.scale.set(scale, scale, scale);
+      dummy.updateMatrix();
+      mesh.current.setMatrixAt(index, dummy.matrix);
+    }
+    mesh.current.instanceMatrix.needsUpdate = true;
+  });
+  return <group position={[center.x, 0, center.z]}>
+    <instancedMesh ref={mesh} args={[geometry, material, count]} frustumCulled={false} />
+  </group>;
 }
 
 function fitGardenCamera(camera: THREE.Camera, width: number, height: number) {
@@ -504,6 +646,7 @@ function World(props: HD2DSceneProps) {
   const cameraTarget = useRef(new THREE.Vector3());
   const self = useRef<THREE.Group>(null);
   const selfSprite = useRef<THREE.Sprite>(null);
+  const selfPose = useRef('');
   const walk = useRef(0);
   const reducedMotion = useSyncExternalStore(watchMotion, readMotion, () => true);
   const occupied = useMemo(() => new Map(props.tombs.map((t) => [`${t.plot_x},${t.plot_z}`, t])), [props.tombs]);
@@ -618,9 +761,15 @@ function World(props: HD2DSceneProps) {
     }
     if (self.current) self.current.position.set(pos.x, 0, pos.z);
     if (selfSprite.current) {
-      if (moved) walk.current += dt * 12;
-      selfSprite.current.position.y = moved && !reducedMotion ? Math.abs(Math.sin(walk.current)) * .025 : 0;
-      (selfSprite.current.material as THREE.SpriteMaterial).map = art.person(props.tone ?? 0, facing, Boolean(props.waving));
+      const walking = moved && !reducedMotion;
+      if (walking) walk.current += dt * 10;
+      const stride = walking ? 1 + (Math.floor(walk.current / Math.PI) % 2) : 0;
+      selfSprite.current.position.y = walking ? Math.abs(Math.sin(walk.current * 2)) * .035 : 0;
+      const nextPose = `${props.tone ?? 0}/${facing}/${props.emote === 'wave'}/${stride}`;
+      if (selfPose.current !== nextPose) {
+        (selfSprite.current.material as THREE.SpriteMaterial).map = art.person(props.tone ?? 0, facing, props.emote === 'wave', stride);
+        selfPose.current = nextPose;
+      }
     }
     const ease = !cameraReady.current || reducedMotion ? 1 : 1 - Math.exp(-8 * dt);
     const target = cameraTarget.current.set(pos.x + 1.3, 5.6, pos.z + 7.5);
@@ -630,24 +779,35 @@ function World(props: HD2DSceneProps) {
   });
   const sky = palette(art.css, 'sky')();
   const light = palette(art.css, 'light');
+  const period = props.ambience?.period ?? 'day';
+  const night = period === 'night';
+  const lightIntensity = night ? .48 : period === 'dawn' || period === 'dusk' ? 1.08 : 1.35;
+  const hemisphereIntensity = night ? .72 : period === 'dawn' || period === 'dusk' ? 1.3 : 1.7;
+  const particleKind: AmbientParticleKind | null = props.ambience?.weather !== 'rain' && props.ambience?.season === 'autumn'
+      ? 'leaf'
+      : props.ambience?.weather !== 'rain' && props.ambience?.season === 'spring'
+        ? 'petal'
+        : null;
   const candle = visible.find((tomb) => tomb.id === closest && tomb.candle_count > 0);
   return <>
     <color attach="background" args={[sky]} /><fog attach="fog" args={[sky, 11, 22]} />
-    <hemisphereLight args={[palette(art.css, 'paper')(), palette(art.css, 'turf')(2), 1.7]} />
-    <directionalLight color={palette(art.css, 'paper')()} intensity={1.35} position={[-4, 9, 5]} />
+    <hemisphereLight args={[palette(art.css, 'paper')(), palette(art.css, 'turf')(2), hemisphereIntensity]} />
+    <directionalLight color={palette(art.css, 'paper')()} intensity={lightIntensity} position={[-4, 9, 5]} />
     {candle && candle.candle_count > 0 && <pointLight position={[candle.plot_x - .19, .23, candle.plot_z + .2]} color={light(0)} intensity={.33} distance={1} />}
     <Landscape art={art} cellX={cellX} cellZ={cellZ} maxX={bounds.x} maxZ={bounds.z} />
     {visible.map((tomb) => <Gravestone key={tomb.id} tomb={tomb} art={art}
       marked={tomb.id === closest || tomb.id === props.selectedId} onClick={clickStone} />)}
     {props.showAvatar !== false && <group ref={self}><Shade art={art} width={.34} depth={.21} />
       <sprite ref={selfSprite} center={SPRITE_FEET} scale={[.4, .56, 1]}>
-        <spriteMaterial map={art.person(props.tone ?? 0, props.direction ?? 'south', Boolean(props.waving))} alphaTest={.4} />
+        <spriteMaterial map={art.person(props.tone ?? 0, props.direction ?? 'south', props.emote === 'wave')} alphaTest={.4} />
       </sprite>
+      {props.emote && <EmoteBubble art={art} emote={props.emote} />}
     </group>}
     {(props.visitors ?? []).filter((v) => Math.abs(v.x - cellX) < 10 && Math.abs(v.z - cellZ) < 8).map((v) =>
       <VisitorSprite key={v.visitorId} art={art} x={v.x} z={v.z} direction={v.direction}
-        tone={v.tone} waving={v.gesture === 'wave'} reduced={reducedMotion} />)}
+        tone={v.tone} emote={v.emote} reduced={reducedMotion} />)}
     {props.encounter && <Encounter art={art} encounter={props.encounter} reduced={reducedMotion} />}
+    {particleKind && !reducedMotion && <AmbientParticles key={particleKind} kind={particleKind} center={props.player} />}
   </>;
 }
 
@@ -666,7 +826,14 @@ function watchMotion(onChange: () => void) {
 function readMotion() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
 export default function HD2DScene(props: HD2DSceneProps) {
-  return <div className={styles.scene} data-room={props.roomSlug} aria-hidden="true">
+  return <div
+    className={styles.scene}
+    data-room={props.roomSlug}
+    data-period={props.ambience?.period ?? 'day'}
+    data-season={props.ambience?.season ?? 'spring'}
+    data-weather={props.ambience?.weather ?? 'clear'}
+    aria-hidden="true"
+  >
     <SceneBoundary onUnavailable={props.onUnavailable}>
       <Canvas orthographic dpr={[1, 1.25]} flat camera={{ near: .1, far: 40 }} gl={{ antialias: false, alpha: false }}>
         <World {...props} />

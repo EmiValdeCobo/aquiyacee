@@ -19,6 +19,7 @@ import { PUBLIC_COMMENT_COLUMNS, type PublicComment } from '@/lib/supabase/queri
 import { createClient } from '@/lib/supabase/client';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
 import { commentCreateSchema } from '@/supabase/functions/_shared/schemas.ts';
+import { getGardenAmbience, type GardenAmbience } from '@/lib/garden/ambience';
 import { RoomSelector } from './room-selector';
 import { DEFAULT_GARDEN_ROOM_SLUG, type GardenRoom } from './rooms';
 import type { GardenTomb } from './types';
@@ -29,7 +30,7 @@ import {
   type GardenEventDefinition,
   type GardenEventZone,
 } from '@/lib/garden/event-triggers';
-import type { SceneDirection, SceneEncounter, ScenePosition, SceneVisitor } from './hd2d-scene';
+import type { GardenEmote, SceneDirection, SceneEncounter, ScenePosition, SceneVisitor } from './hd2d-scene';
 import styles from './garden-experience.module.css';
 
 const HD2DScene = dynamic(() => import('./hd2d-scene'), {
@@ -45,20 +46,37 @@ type GardenExperienceProps = {
   zones: GardenEventZone[];
   definitions: GardenEventDefinition[];
 };
-type Visitor = SceneVisitor & { expiresAt: number; gestureExpiresAt: number };
+type Visitor = SceneVisitor & { expiresAt: number; emoteExpiresAt: number };
 type CommentSnapshot = { tombId: string; items: PublicComment[] };
-type MovePayload = { visitor_id?: unknown; x?: unknown; z?: unknown; heading?: unknown };
-type TourStep = 'controls' | 'grave' | 'offerings' | 'rooms';
+type MovePayload = { visitor_id?: unknown; x?: unknown; z?: unknown; heading?: unknown; emote?: unknown };
+type TourStep = 'controls' | 'greetings' | 'grave' | 'offerings' | 'rooms';
 type TourStepData = { title: string; body: string };
 
 const REACTIONS = Constants.public.Enums.reaction_kind;
 const DIRECTIONS: readonly SceneDirection[] = ['north', 'south', 'east', 'west'];
-const TOUR_STEPS: readonly TourStep[] = ['controls', 'grave', 'offerings', 'rooms'];
+const TOUR_STEPS: readonly TourStep[] = ['controls', 'greetings', 'grave', 'offerings', 'rooms'];
 const TOUR_STORAGE_KEY = 'aquiyace-garden-tour-v1';
 const VISITOR_CHANNEL_PREFIX = 'garden:';
+const EMOTES: readonly GardenEmote[] = ['wave', 'heart', 'flower', 'sparkles'];
+const EMOTE_LABELS: Record<GardenEmote, 'emotes.wave' | 'emotes.heart' | 'emotes.flower' | 'emotes.sparkles'> = {
+  wave: 'emotes.wave',
+  heart: 'emotes.heart',
+  flower: 'emotes.flower',
+  sparkles: 'emotes.sparkles',
+};
+const EMOTE_GLYPHS: Record<GardenEmote, string> = { wave: '👋', heart: '💚', flower: '🌼', sparkles: '✨' };
+const SPECIAL_GHOST_EVENTS: Record<string, 'mourner' | 'watcher'> = {
+  'lantern-keeper': 'mourner',
+  'willow-bench': 'watcher',
+  'moonlit-walker': 'watcher',
+};
 
 function isDirection(value: unknown): value is SceneDirection {
   return typeof value === 'string' && DIRECTIONS.includes(value as SceneDirection);
+}
+
+function isGardenEmote(value: unknown): value is GardenEmote {
+  return typeof value === 'string' && EMOTES.includes(value as GardenEmote);
 }
 
 function isVisitorId(value: unknown): value is string {
@@ -71,17 +89,19 @@ function visitorTone(id: string): number {
   return value;
 }
 
-function readMovePayload(value: unknown, maxX: number, maxZ: number): Omit<SceneVisitor, 'tone' | 'gesture'> | null {
+function readMovePayload(value: unknown, maxX: number, maxZ: number, includeEmote = false): Omit<SceneVisitor, 'tone' | 'emote'> | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const payload = value as MovePayload;
   const keys = Object.keys(value);
   if (keys.length > 5 || keys.some((key) => !['visitor_id', 'x', 'z', 'heading', 'emote'].includes(key))) return null;
+  if (includeEmote !== (payload.emote !== undefined)) return null;
   if (
     !isVisitorId(payload.visitor_id) ||
     typeof payload.x !== 'number' || !Number.isFinite(payload.x) ||
     typeof payload.z !== 'number' || !Number.isFinite(payload.z) ||
     !isDirection(payload.heading)
   ) return null;
+  if (payload.emote !== undefined && !isGardenEmote(payload.emote)) return null;
   const x = payload.x;
   const z = payload.z;
   if (x < 0 || x > maxX || z < 0 || z > maxZ || !Number.isInteger(x * 10) || !Number.isInteger(z * 10)) return null;
@@ -134,7 +154,8 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
   const [player, setPlayer] = useState<ScenePosition>({ x: 1, z: 2 });
   const [direction, setDirection] = useState<SceneDirection>('south');
   const [showAvatar, setShowAvatar] = useState(true);
-  const [waving, setWaving] = useState(false);
+  const [activeEmote, setActiveEmote] = useState<GardenEmote | null>(null);
+  const [ambience, setAmbience] = useState<GardenAmbience>({ period: 'day', season: 'spring', weather: 'clear' });
   const [touchDirection, setTouchDirection] = useState<SceneDirection | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [nearbyId, setNearbyId] = useState<string | null>(null);
@@ -160,7 +181,9 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
   const directionRef = useRef(direction);
   const lastSentRef = useRef('');
   const lastHeartbeatAtRef = useRef(0);
-  const lastWaveAtRef = useRef(0);
+  const lastEmoteAtRef = useRef(0);
+  const emoteTimeoutRef = useRef<number | null>(null);
+  const clockRef = useRef(0);
   const tombsRef = useRef(tombs);
   const boundsRef = useRef({ x: 0, z: 0 });
   const visitorCountRef = useRef(visitorCount);
@@ -184,6 +207,7 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
   const stepName = TOUR_STEPS[tourStep ?? 0] ?? 'controls';
   const tourData: TourStepData = {
     controls: { title: t('tour.controlsTitle'), body: t('tour.controlsBody') },
+    greetings: { title: t('tour.greetingsTitle'), body: t('tour.greetingsBody') },
     grave: { title: t('tour.graveTitle'), body: t('tour.graveBody') },
     offerings: { title: t('tour.offeringsTitle'), body: t('tour.offeringsBody') },
     rooms: { title: t('tour.roomsTitle'), body: t('tour.roomsBody') },
@@ -204,6 +228,29 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
       if (tourTimer !== undefined) window.clearTimeout(tourTimer);
       document.body.classList.remove('garden-fullscreen-active');
     };
+  }, []);
+
+  useEffect(() => {
+    const updateAmbience = () => {
+      const next = getGardenAmbience(new Date(), roomSlug);
+      setAmbience((current) => current.period === next.period && current.season === next.season && current.weather === next.weather
+        ? current
+        : next);
+    };
+    updateAmbience();
+    const timer = window.setInterval(updateAmbience, 60_000);
+    return () => window.clearInterval(timer);
+  }, [roomSlug]);
+
+  useEffect(() => () => {
+    if (emoteTimeoutRef.current !== null) window.clearTimeout(emoteTimeoutRef.current);
+  }, []);
+
+  useEffect(() => {
+    const updateClock = () => { clockRef.current = Date.now(); };
+    updateClock();
+    const timer = window.setInterval(updateClock, 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => { playerRef.current = player; }, [player]);
@@ -271,32 +318,32 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
           const now = Date.now();
           setRemoteVisitors((current) => {
             const previous = current.find((item) => item.visitorId === visitor.visitorId);
-            const gesture = previous && previous.gestureExpiresAt > now ? previous.gesture : null;
+            const emote = previous && previous.emoteExpiresAt > now ? previous.emote : null;
             return [
               ...current.filter((item) => item.visitorId !== visitor.visitorId),
               {
                 ...visitor,
                 tone: visitorTone(visitor.visitorId),
-                gesture,
+                emote,
                 expiresAt: now + Math.max(18_000, Math.ceil((visitorCountRef.current ** 2 * 1000) / 20) * 3),
-                gestureExpiresAt: gesture && previous ? previous.gestureExpiresAt : 0,
+                emoteExpiresAt: emote && previous ? previous.emoteExpiresAt : 0,
               },
             ];
           });
         })
         .on('broadcast', { event: 'avatar_emote' }, ({ payload }) => {
           if (!active) return;
-          const visitor = readMovePayload(payload, boundsRef.current.x, boundsRef.current.z);
+          const visitor = readMovePayload(payload, boundsRef.current.x, boundsRef.current.z, true);
           const emote = payload && typeof payload === 'object' ? (payload as { emote?: unknown }).emote : null;
-          if (!visitor || visitor.visitorId === id || !isPresent(visitor.visitorId) || emote !== 'wave') return;
+          if (!visitor || !isGardenEmote(emote) || visitor.visitorId === id || !isPresent(visitor.visitorId)) return;
           setRemoteVisitors((current) => [
             ...current.filter((item) => item.visitorId !== visitor.visitorId),
             {
               ...visitor,
               tone: visitorTone(visitor.visitorId),
-              gesture: 'wave',
+              emote,
               expiresAt: Date.now() + Math.max(18_000, Math.ceil((visitorCountRef.current ** 2 * 1000) / 20) * 3),
-              gestureExpiresAt: Date.now() + 1800,
+              emoteExpiresAt: Date.now() + 1800,
             },
           ]);
         })
@@ -340,9 +387,9 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
       const now = Date.now();
       setRemoteVisitors((current) => current
         .filter((visitor) => visitor.expiresAt > now)
-        .map((visitor) => visitor.gestureExpiresAt > now || !visitor.gesture
+        .map((visitor) => visitor.emoteExpiresAt > now || !visitor.emote
           ? visitor
-          : { ...visitor, gesture: null }));
+          : { ...visitor, emote: null }));
     }, 3000);
 
     return () => {
@@ -574,10 +621,32 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
     encounterStateRef.current = result.state;
     if (result.encounter) {
       const event = result.encounter.event;
+      const specialKind = event.kind === 'ghost' ? SPECIAL_GHOST_EVENTS[event.id] : undefined;
+      const nearestTomb = specialKind
+        ? tombs.reduce<{ tomb: GardenTomb; distance: number } | null>((closest, tomb) => {
+          const distance = Math.hypot(tomb.plot_x - result.encounter!.position.x, tomb.plot_z - result.encounter!.position.z);
+          return !closest || distance < closest.distance ? { tomb, distance } : closest;
+        }, null)
+        : null;
+      const useSpecial = Boolean(nearestTomb && nearestTomb.distance < 3.8);
+      const sceneKind = useSpecial && specialKind ? specialKind : event.kind;
+      const scenePosition = useSpecial && nearestTomb
+        ? { x: nearestTomb.tomb.plot_x + .58, z: nearestTomb.tomb.plot_z + .38 }
+        : result.encounter.position;
+      const specialText = sceneKind === 'mourner'
+        ? { title: t('events.mournerTitle'), body: t('events.mournerBody') }
+        : sceneKind === 'watcher'
+          ? { title: t('events.watcherTitle'), body: t('events.watcherBody') }
+          : null;
       setActiveEncounter({
-        scene: { kind: event.kind, x: result.encounter.position.x, z: result.encounter.position.z },
-        title: locale === 'es' ? event.title_es : event.title_en,
-        body: locale === 'es' ? event.body_es : event.body_en,
+        scene: {
+          kind: sceneKind,
+          x: scenePosition.x,
+          z: scenePosition.z,
+          ...(useSpecial && nearestTomb ? { focus: { x: nearestTomb.tomb.plot_x, z: nearestTomb.tomb.plot_z } } : {}),
+        },
+        title: specialText?.title ?? (locale === 'es' ? event.title_es : event.title_en),
+        body: specialText?.body ?? (locale === 'es' ? event.body_es : event.body_en),
         durationSeconds: event.duration_seconds,
       });
     }
@@ -617,13 +686,14 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
     setRoomSlug(slug);
   }
 
-  function wave() {
-    const now = Date.now();
-    const waveCooldown = Math.max(2500, Math.ceil((visitorCount * visitorCount * 1000) / 5));
-    if (now - lastWaveAtRef.current < waveCooldown) return;
-    lastWaveAtRef.current = now;
-    setWaving(true);
-    window.setTimeout(() => setWaving(false), 1500);
+  function sendEmote(emote: GardenEmote) {
+    const now = clockRef.current;
+    const emoteCooldown = Math.max(2500, Math.ceil((visitorCount * visitorCount * 1000) / 5));
+    if (now - lastEmoteAtRef.current < emoteCooldown) return;
+    lastEmoteAtRef.current = now;
+    setActiveEmote(emote);
+    if (emoteTimeoutRef.current !== null) window.clearTimeout(emoteTimeoutRef.current);
+    emoteTimeoutRef.current = window.setTimeout(() => setActiveEmote(null), 1800);
     if (!visitorId || network !== 'connected' || !showAvatar) return;
     const current = playerRef.current;
     void channelRef.current?.send({
@@ -634,7 +704,7 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
         x: Math.round(current.x * 10) / 10,
         z: Math.round(current.z * 10) / 10,
         heading: directionRef.current,
-        emote: 'wave',
+        emote,
       },
     }).catch(() => undefined);
   }
@@ -659,14 +729,34 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
   }
 
   const tourContent = tourData;
-  const visitorList: SceneVisitor[] = remoteVisitors.map(({ visitorId: id, x, z, direction: facing, tone, gesture }) => ({
+  const visitorList: SceneVisitor[] = remoteVisitors.map(({ visitorId: id, x, z, direction: facing, tone, emote }) => ({
     visitorId: id,
     x,
     z,
     direction: facing,
     tone,
-    gesture,
+    emote,
   }));
+  const ambienceLabels = {
+    period: {
+      dawn: t('ambience.dawn'), day: t('ambience.day'), dusk: t('ambience.dusk'), night: t('ambience.night'),
+    }[ambience.period],
+    season: {
+      spring: t('ambience.spring'), summer: t('ambience.summer'), autumn: t('ambience.autumn'), winter: t('ambience.winter'),
+    }[ambience.season],
+    weather: ambience.weather === 'rain' ? t('ambience.rain') : t('ambience.clear'),
+  };
+  const ambienceGlyph = ambience.weather === 'rain'
+    ? '🌧️'
+    : ambience.period === 'night'
+      ? '🌙'
+      : ambience.season === 'autumn'
+        ? '🍂'
+        : ambience.season === 'winter'
+          ? '❄️'
+          : ambience.season === 'spring'
+            ? '🌸'
+            : '☀️';
 
   return (
     <section className={styles.root} aria-label={t('mapLabel')}>
@@ -678,8 +768,9 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
         player={player}
         direction={direction}
         tone={visitorId ? visitorTone(visitorId) : 0}
-        waving={waving}
+        emote={activeEmote}
         visitors={visitorList}
+        ambience={ambience}
         showAvatar={showAvatar}
         paused={Boolean(tourStep !== null || activeEncounter || directoryOpen || roomPickerOpen || selectedTomb)}
         touchDirection={touchDirection}
@@ -696,6 +787,10 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
         <div className={styles.topActions}>
           <Link className={styles.button} href="/">{t('backToGraveyard')}</Link>
           <span className={styles.brand} aria-hidden="true">{rooms.find((room) => room.slug === roomSlug)?.[locale === 'es' ? 'name_es' : 'name_en']}</span>
+          <span className={styles.ambiencePill} aria-label={t('ambience.summary', ambienceLabels)}>
+            <span aria-hidden="true">{ambienceGlyph}</span>
+            <span className={styles.ambienceText}>{ambienceLabels.period} · {ambienceLabels.season} · {ambienceLabels.weather}</span>
+          </span>
         </div>
         <div className={styles.rightActions}>
           <p className={styles.status} role="status">
@@ -743,7 +838,20 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
           </div>
           <div className={styles.bottomActions}>
             <button type="button" className={styles.button} onClick={() => setDirectoryOpen((open) => !open)}>{t('directoryButton')}</button>
-            {showAvatar && <button type="button" className={styles.button} onClick={wave}>{t('wave')}</button>}
+            {showAvatar && (
+              <div className={styles.emoteGroup} role="group" aria-label={t('emotes.label')}>
+                {EMOTES.map((emote) => (
+                  <button
+                    key={emote}
+                    type="button"
+                    className={styles.emoteButton}
+                    aria-label={t(EMOTE_LABELS[emote])}
+                    title={t(EMOTE_LABELS[emote])}
+                    onClick={() => sendEmote(emote)}
+                  >{EMOTE_GLYPHS[emote]}</button>
+                ))}
+              </div>
+            )}
           </div>
       </div>
 

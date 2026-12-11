@@ -114,6 +114,8 @@
       "stepLabel": "Step {step} of {total}",
       "controlsTitle": "Follow the paths",
       "controlsBody": "Use W, A, S, D or the arrow keys to walk. On a phone, tap the on-screen arrows. Drag the ground to look around.",
+      "greetingsTitle": "Say hello",
+      "greetingsBody": "Use the emoji buttons to wave or share a little heart, flower, or sparkle with nearby visitors. Your greeting fades after a moment.",
       "graveTitle": "Visit a grave",
       "graveBody": "Walk up to a headstone. When you are close, press E or Interact to read the project story.",
       "offeringsTitle": "Leave an offering",
@@ -137,7 +139,31 @@
     },
     "events": {
       "title": "A moment along the path",
-      "close": "Close encounter"
+      "close": "Close encounter",
+      "mournerTitle": "A small remembrance",
+      "mournerBody": "A young visitor remembers the little game she once dreamed of making. She leaves a flower and a tear before continuing her walk.",
+      "watcherTitle": "A quiet presence",
+      "watcherBody": "A gentle spirit pauses beside a headstone, keeping watch over the small idea resting there."
+    },
+    "emotes": {
+      "label": "Send a kind greeting",
+      "wave": "Wave to visitors",
+      "heart": "Send a heart",
+      "flower": "Offer a flower",
+      "sparkles": "Send a sparkle"
+    },
+    "ambience": {
+      "dawn": "Dawn",
+      "day": "Day",
+      "dusk": "Dusk",
+      "night": "Night",
+      "spring": "Spring",
+      "summer": "Summer",
+      "autumn": "Autumn",
+      "winter": "Winter",
+      "rain": "Rain",
+      "clear": "Clear",
+      "summary": "{period}, {season}, {weather}"
     }
   },
   "Bury": {
