@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
-import { GitHubAccountSync, GitHubAuthButton } from '@/components/ui/github-auth-button';
+import { GitHubAccountSync, GitHubAuthButton, GitHubSignOutButton } from '@/components/ui/github-auth-button';
 import { MyTombsList } from '@/components/tomb/my-tombs-list';
 import { createClient, getClaims } from '@/lib/supabase/server';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
@@ -65,16 +65,19 @@ async function MyGravesContent({ locale }: { locale: 'en' | 'es' }) {
           <p>{t('signedOut')}</p>
           <GitHubAuthButton />
         </section>
-      ) : loadError ? (
-        <section className="panel"><p>{t('loadError')}</p></section>
-      ) : tombs.length === 0 ? (
-        <section className="panel">
-          <p>{t('empty')}</p>
-          <Link href="/bury" className="btn">{t('emptyAction')}</Link>
-        </section>
       ) : (
         <section className="panel">
-          <MyTombsList initialTombs={tombs} comments={recentComments} locale={locale} />
+          <GitHubSignOutButton />
+          {loadError ? (
+            <p>{t('loadError')}</p>
+          ) : tombs.length === 0 ? (
+            <>
+              <p>{t('empty')}</p>
+              <Link href="/bury" className="btn">{t('emptyAction')}</Link>
+            </>
+          ) : (
+            <MyTombsList initialTombs={tombs} comments={recentComments} locale={locale} />
+          )}
         </section>
       )}
     </>

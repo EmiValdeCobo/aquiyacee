@@ -217,8 +217,11 @@
   },
   "Auth": {
     "signIn": "Iniciar sesión con GitHub",
+    "signOut": "Cerrar sesión en este dispositivo",
+    "signingOut": "Cerrando sesión…",
     "working": "Conectando…",
     "signInFailed": "No pudimos iniciar sesión con GitHub. Inténtalo de nuevo.",
+    "signOutFailed": "No pudimos cerrar la sesión aquí. Inténtalo de nuevo.",
     "claimFailed": "No pudimos recuperar tus tumbas anteriores. Intenta iniciar sesión de nuevo."
   },
   "Footer": {

@@ -217,8 +217,11 @@
   },
   "Auth": {
     "signIn": "Sign in with GitHub",
+    "signOut": "Sign out on this device",
+    "signingOut": "Signing out…",
     "working": "Connecting…",
     "signInFailed": "GitHub sign in couldn't start. Please try again.",
+    "signOutFailed": "We couldn't sign you out here. Please try again.",
     "claimFailed": "We couldn't bring your earlier graves into this account. Please try signing in again."
   },
   "Footer": {
