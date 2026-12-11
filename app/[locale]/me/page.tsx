@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { GitHubAccountSync, GitHubAuthButton } from '@/components/ui/github-auth-button';
+import { MyTombsList } from '@/components/tomb/my-tombs-list';
 import { createClient, getClaims } from '@/lib/supabase/server';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
 import { PUBLIC_COMMENT_COLUMNS, type MyTomb, type PublicComment } from '@/lib/supabase/queries';
@@ -50,13 +51,6 @@ async function MyGravesContent({ locale }: { locale: 'en' | 'es' }) {
     }
   }
 
-  const commentsByTomb = new Map<string, PublicComment[]>();
-  for (const comment of recentComments) {
-    const group = commentsByTomb.get(comment.tomb_id) ?? [];
-    if (group.length < 2) group.push(comment);
-    commentsByTomb.set(comment.tomb_id, group);
-  }
-
   return (
     <>
       <GitHubAccountSync />
@@ -80,32 +74,7 @@ async function MyGravesContent({ locale }: { locale: 'en' | 'es' }) {
         </section>
       ) : (
         <section className="panel">
-          <ul className="my-tombs-list">
-            {tombs.map((tomb) => (
-              <li key={tomb.id}>
-                <h2><Link href={`/t/${tomb.slug}`}>{tomb.project_name}</Link></h2>
-                <p className="my-tomb-meta">
-                  {new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(tomb.created_at))}
-                  {' · '}{t('status')}: {t(`moderation.${tomb.moderation_status}`)}
-                </p>
-                <p className="my-tomb-meta">
-                  {t('reactions', { candles: tomb.candle_count, flowers: tomb.flower_count })}
-                  {' · '}{t('comments', { count: tomb.comment_count })}
-                </p>
-                {tomb.moderation_status === 'hidden' && <p>{t('hidden')}</p>}
-                {(commentsByTomb.get(tomb.id) ?? []).map((comment) => (
-                  <div className="comment-item" key={comment.id} lang={comment.locale}>
-                    <p className="comment-meta">{comment.display_name || t('anonymous')}</p>
-                    {comment.moderation_status === 'flagged' ? (
-                      <details><summary>{t('flagged')}</summary><p className="comment-body">{comment.body}</p></details>
-                    ) : (
-                      <p className="comment-body">{comment.body}</p>
-                    )}
-                  </div>
-                ))}
-              </li>
-            ))}
-          </ul>
+          <MyTombsList initialTombs={tombs} comments={recentComments} locale={locale} />
         </section>
       )}
     </>

@@ -48,7 +48,11 @@ export function shareCardPaths(tombId: string): string[] {
   return out;
 }
 
-export async function deleteShareCards(tombId: string): Promise<void> {
+export async function deleteShareCards(tombId: string): Promise<boolean> {
   const { error } = await admin().storage.from(SHARE_BUCKET).remove(shareCardPaths(tombId));
-  if (error) console.error("[storage] remove failed");
+  if (error) {
+    console.error("[storage] remove failed");
+    return false;
+  }
+  return true;
 }

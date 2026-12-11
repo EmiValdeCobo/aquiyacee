@@ -120,6 +120,12 @@
     "reactions": "{candles, plural, one {# candle} other {# candles}} · {flowers, plural, one {# flower} other {# flowers}}",
     "comments": "{count, plural, one {# visible comment} other {# visible comments}}",
     "hidden": "This grave is hidden while it is reviewed.",
+    "delete": "Delete",
+    "deleteAccessible": "Delete {name}",
+    "deleting": "Deleting…",
+    "deleteConfirm": "Delete “{name}” and its share images? This can't be undone.",
+    "deleted": "The tomb and its share images were deleted.",
+    "deleteFailed": "This tomb couldn't be deleted. Please try again.",
     "anonymous": "Anonymous visitor",
     "flagged": "This message was flagged for review"
   },

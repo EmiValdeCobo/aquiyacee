@@ -458,12 +458,40 @@ main {
   border: 1px solid var(--panel-line);
   border-radius: 12px;
 }
+.my-tombs-empty {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
 .my-tombs-list h2 {
   font: 400 var(--t-lg) / 1.2 var(--f-engrave);
 }
 .my-tombs-list .comment-item {
   margin-top: 12px;
 }
+.my-tomb-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.btn-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: transparent;
+}
+.btn-danger:hover {
+  border-color: var(--danger);
+  background: rgba(224, 122, 110, 0.1);
+}
+.delete-feedback {
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.delete-feedback[role='alert'] {
+  color: var(--danger);
+}
+
 .footer {
   padding: 24px 20px 32px;
   text-align: center;
