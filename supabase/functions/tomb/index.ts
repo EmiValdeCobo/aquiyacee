@@ -97,7 +97,19 @@ async function remove(req: Request): Promise<Response> {
   const id = uuidSchema.safeParse(idParam);
   if (!id.success) throw new HttpError("errors.validation", ["id"]);
 
-  const { data, error } = await admin()
+  const db = admin();
+  const { data: ownedTomb, error: ownerError } = await db
+    .from("tombs")
+    .select("id")
+    .eq("id", id.data)
+    .eq("owner_id", caller.id)
+    .maybeSingle();
+  if (ownerError) throw new HttpError("errors.internal");
+  if (!ownedTomb) throw new HttpError("errors.not_found");
+
+  if (!await deleteShareCards(id.data)) throw new HttpError("errors.internal");
+
+  const { data, error } = await db
     .from("tombs")
     .delete()
     .eq("id", id.data)
@@ -106,7 +118,6 @@ async function remove(req: Request): Promise<Response> {
   if (error) throw new HttpError("errors.internal");
   if (!data || data.length === 0) throw new HttpError("errors.not_found");
 
-  await deleteShareCards(id.data);
   return json(req, METHODS, 200, { deleted: true, id: id.data });
 }
 

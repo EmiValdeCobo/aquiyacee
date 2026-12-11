@@ -94,6 +94,12 @@
     "reactions": "{candles, plural, one {# vela} other {# velas}} · {flowers, plural, one {# flor} other {# flores}}",
     "comments": "{count, plural, one {# comentario visible} other {# comentarios visibles}}",
     "hidden": "Esta tumba está oculta mientras se revisa.",
+    "delete": "Eliminar",
+    "deleteAccessible": "Eliminar {name}",
+    "deleting": "Eliminando…",
+    "deleteConfirm": "¿Eliminar “{name}” y sus imágenes para compartir? No se puede deshacer.",
+    "deleted": "Se eliminaron la tumba y sus imágenes para compartir.",
+    "deleteFailed": "No pudimos eliminar esta tumba. Inténtalo de nuevo.",
     "anonymous": "Visitante anónimo",
     "flagged": "Este mensaje se marcó para revisión"
   },
