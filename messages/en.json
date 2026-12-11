@@ -113,7 +113,7 @@
       "title": "A walk through the garden",
       "stepLabel": "Step {step} of {total}",
       "controlsTitle": "Follow the paths",
-      "controlsBody": "Use W, A, S, D or the arrow keys to walk. On a phone, tap the on-screen arrows. Drag the ground to look around.",
+      "controlsBody": "Use W, A, S, D or the arrow keys to walk. Hold two directions together to walk diagonally. On a phone, press two arrow buttons together. Drag the ground to look around.",
       "greetingsTitle": "Say hello",
       "greetingsBody": "Use the emoji buttons to wave or share a little heart, flower, or sparkle with nearby visitors. Your greeting fades after a moment.",
       "graveTitle": "Visit a grave",
@@ -151,6 +151,16 @@
       "heart": "Send a heart",
       "flower": "Offer a flower",
       "sparkles": "Send a sparkle"
+    },
+    "appearance": {
+      "button": "Appearance",
+      "title": "Choose your visitor",
+      "description": "Pick a jacket and small detail. This choice is saved on this device.",
+      "close": "Close appearance picker",
+      "moss": "Moss jacket",
+      "lilac": "Lilac jacket",
+      "coral": "Coral jacket",
+      "sky": "Sky jacket"
     },
     "ambience": {
       "dawn": "Dawn",
@@ -337,6 +347,7 @@
     "flowerAccessible": "Leave a flower for {name}. {count, plural, one {# flower there} other {# flowers there}}",
     "candleNoun": "candle",
     "flowerNoun": "flower",
+    "flowerLeft": "You left a flower. It is now visible at the grave.",
     "working": "One moment…",
     "signInRequired": "Sign in with GitHub to leave an offering.",
     "alreadyReacted": "You already left a {kind} here today.",

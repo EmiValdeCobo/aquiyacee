@@ -113,7 +113,7 @@
       "title": "Un paseo por el jardín",
       "stepLabel": "Paso {step} de {total}",
       "controlsTitle": "Recorre los senderos",
-      "controlsBody": "Usa W, A, S, D o las flechas para caminar. En el móvil, toca las flechas de la pantalla. Arrastra el suelo para mirar alrededor.",
+      "controlsBody": "Usa W, A, S, D o las flechas para caminar. Mantén dos direcciones a la vez para avanzar en diagonal. En el móvil, pulsa dos flechas juntas. Arrastra el suelo para mirar alrededor.",
       "greetingsTitle": "Saluda a quienes te visitan",
       "greetingsBody": "Usa los botones de emoji para saludar o compartir un corazón, una flor o un destello con otras personas. El gesto desaparece al poco tiempo.",
       "graveTitle": "Acércate a una tumba",
@@ -151,6 +151,16 @@
       "heart": "Enviar un corazón",
       "flower": "Ofrecer una flor",
       "sparkles": "Enviar un destello"
+    },
+    "appearance": {
+      "button": "Apariencia",
+      "title": "Elige tu personaje",
+      "description": "Escoge una chaqueta y un detalle. La elección se guarda en este dispositivo.",
+      "close": "Cerrar apariencia",
+      "moss": "Chaqueta musgo",
+      "lilac": "Chaqueta lila",
+      "coral": "Chaqueta coral",
+      "sky": "Chaqueta celeste"
     },
     "ambience": {
       "dawn": "Amanecer",
@@ -337,6 +347,7 @@
     "flowerAccessible": "Deja una flor por {name}. {count, plural, one {Hay # flor} other {Hay # flores}}",
     "candleNoun": "vela",
     "flowerNoun": "flor",
+    "flowerLeft": "Dejaste una flor. Ya se ve junto a la tumba.",
     "working": "Un momento…",
     "signInRequired": "Inicia sesión con GitHub para dejar una ofrenda.",
     "alreadyReacted": "Ya dejaste una {kind} aquí hoy.",

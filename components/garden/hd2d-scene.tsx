@@ -8,7 +8,7 @@ import type { GardenTomb } from './types';
 import styles from './hd2d-scene.module.css';
 
 export type ScenePosition = { x: number; z: number };
-export type SceneDirection = 'north' | 'south' | 'west' | 'east';
+export type SceneDirection = 'north' | 'north-east' | 'east' | 'south-east' | 'south' | 'south-west' | 'west' | 'north-west';
 export type GardenEmote = 'wave' | 'heart' | 'flower' | 'sparkles';
 export type SceneVisitor = ScenePosition & {
   visitorId: string;
@@ -31,9 +31,10 @@ export type HD2DSceneProps = {
   ambience?: GardenAmbience;
   showAvatar?: boolean;
   paused?: boolean;
-  touchDirection?: SceneDirection | null;
+  touchDirections?: readonly SceneDirection[];
   selectedId?: string | null;
   encounter?: SceneEncounter | null;
+  flowerMomentId?: string | null;
   onMove: (position: ScenePosition, direction: SceneDirection) => void;
   onSelect: (id: string) => void;
   onInteract: (id: string) => void;
@@ -178,12 +179,14 @@ function treeTexture(css: CSSStyleDeclaration, variant: number, willow: boolean)
   });
 }
 
-function personTexture(css: CSSStyleDeclaration, tone: number, direction: SceneDirection, waving: boolean, stride: number) {
+function personTexture(css: CSSStyleDeclaration, tone: number, direction: SceneDirection, waving: boolean, stride: number, waveFrame: number) {
   const p = palette(css, 'person');
   const coat = palette(css, 'clothing')(tone % 4);
-  const back = direction === 'north';
+  const facesWest = direction === 'west' || direction.endsWith('-west');
+  const back = direction === 'north' || direction.startsWith('north-');
   return paint(20, 28, (pen) => {
-    if (direction === 'west') { pen.translate(20, 0); pen.scale(-1, 1); }
+    if (facesWest) { pen.translate(20, 0); pen.scale(-1, 1); }
+    if (direction.includes('-')) pen.transform(1, 0, direction.endsWith('east') ? .07 : -.07, 1, 0, 0);
     // Boots, coat, satchel, face and hair, ordered from back to front.
     const leftStep = stride === 1 ? -1 : stride === 2 ? 1 : 0;
     const rightStep = stride === 1 ? 1 : stride === 2 ? -1 : 0;
@@ -197,8 +200,9 @@ function personTexture(css: CSSStyleDeclaration, tone: number, direction: SceneD
     for (let j = 0; j < 6; j++) rect(pen, p(2), 7 + j, 20 - j, 2, 2);
     rect(pen, p(1), 4, 20, 5, 4); rect(pen, p(2), 4, 20, 5, 2);
     rect(pen, p(0), 2, 15, 3, 6); rect(pen, coat, 2, 16, 3, 3); rect(pen, p(4), 3, 19, 2, 2);
-    rect(pen, p(0), 15, waving ? 9 : 15, 3, 7);
-    rect(pen, p(4), 15, waving ? 9 : 19, 2, 3); rect(pen, coat, 15, waving ? 12 : 15, 2, 4);
+    const raisedHand = waving ? (waveFrame % 2 === 0 ? 9 : 7) : 19;
+    rect(pen, p(0), 15, waving ? raisedHand : 15, 3, 7);
+    rect(pen, p(4), 15, raisedHand, 2, 3); rect(pen, coat, 15, waving ? raisedHand + 3 : 15, 2, 4);
     rect(pen, p(0), 5, 4, 10, 10); rect(pen, p(0), 7, 12, 6, 3);
     rect(pen, back ? p(1) : p(4), 6, 6, 9, 7);
     if (!back) {
@@ -211,6 +215,17 @@ function personTexture(css: CSSStyleDeclaration, tone: number, direction: SceneD
     rect(pen, p(2), 6, 4, 5, 1); rect(pen, p(1), 5, 7, 2, 4);
     if (back) rect(pen, p(2), 7, 10, 5, 1);
     rect(pen, p(5), 7, 14, 6, 1);
+    if (tone % 4 === 0) {
+      rect(pen, palette(css, 'blossom')(2), 14, 5, 2, 2);
+      rect(pen, palette(css, 'blossom')(3), 15, 4, 1, 1);
+    } else if (tone % 4 === 1) {
+      rect(pen, p(1), 5, 2, 10, 2); rect(pen, coat, 6, 1, 8, 2);
+    } else if (tone % 4 === 2) {
+      rect(pen, p(1), 3, 16, 3, 5); rect(pen, coat, 3, 17, 2, 3);
+    } else {
+      rect(pen, palette(css, 'blossom')(2), 5, 13, 2, 2);
+      rect(pen, palette(css, 'blossom')(3), 6, 12, 1, 1);
+    }
   });
 }
 
@@ -262,6 +277,18 @@ function makeArt(element: HTMLElement, roomSlug?: string) {
       rect(pen, petal, 15, 20, 2, 2); rect(pen, palette(css, 'woods')(2), 16, 22, 1, 3);
       rect(pen, palette(css, 'woods')(2), 14, 23, 2, 1);
     })),
+    bouquet: keep(paint(24, 24, (pen) => {
+      const stem = palette(css, 'woods');
+      const flower = palette(css, 'blossom');
+      rect(pen, stem(1), 6, 15, 2, 8); rect(pen, stem(2), 11, 13, 2, 10); rect(pen, stem(1), 16, 15, 2, 8);
+      rect(pen, stem(2), 7, 18, 4, 2); rect(pen, stem(1), 12, 17, 4, 2); rect(pen, stem(2), 14, 19, 4, 2);
+      rect(pen, flower(1), 4, 7, 6, 6); rect(pen, flower(2), 5, 5, 4, 10); rect(pen, flower(3), 3, 8, 8, 4);
+      rect(pen, flower(3), 6, 8, 3, 3);
+      rect(pen, flower(0), 9, 4, 6, 6); rect(pen, flower(2), 10, 3, 4, 8); rect(pen, flower(3), 8, 6, 8, 4);
+      rect(pen, flower(1), 10, 6, 3, 3);
+      rect(pen, flower(1), 14, 8, 6, 6); rect(pen, flower(2), 15, 7, 4, 8); rect(pen, flower(3), 13, 9, 8, 4);
+      rect(pen, flower(3), 16, 9, 3, 3);
+    })),
     glow: keep(paint(48, 48, (pen) => {
       const grad = pen.createRadialGradient(24, 24, 0, 24, 24, 24);
       grad.addColorStop(0, light(1)); grad.addColorStop(.15, light(0) + 'c0'); grad.addColorStop(1, light(0) + '00');
@@ -279,10 +306,10 @@ function makeArt(element: HTMLElement, roomSlug?: string) {
       grad.addColorStop(0, c + 'cf'); grad.addColorStop(.4, c + '8a'); grad.addColorStop(1, c + '00');
       pen.fillStyle = grad; pen.fillRect(0, 0, 40, 40);
     })),
-    person(tone: number, direction: SceneDirection, waving: boolean, stride = 0) {
-      const key = `${tone % 4}/${direction}/${waving}/${stride}`;
+    person(tone: number, direction: SceneDirection, waving: boolean, stride = 0, waveFrame = 0) {
+      const key = `${tone % 4}/${direction}/${waving}/${stride}/${waveFrame}`;
       let texture = people.get(key);
-      if (!texture) { texture = keep(personTexture(css, tone, direction, waving, stride)); people.set(key, texture); }
+      if (!texture) { texture = keep(personTexture(css, tone, direction, waving, stride, waveFrame)); people.set(key, texture); }
       return texture;
     },
     emote(emote: GardenEmote) {
@@ -313,6 +340,48 @@ function Shade({ art, width, depth }: { art: Art; width: number; depth: number }
   return <mesh rotation-x={-Math.PI / 2} position={[.07, .004, .04]} scale={[width, depth, 1]}>
     <planeGeometry /><meshBasicMaterial map={art.shadow} transparent depthWrite={false} />
   </mesh>;
+}
+
+function FlowerBloom({ art, size }: { art: Art; size: number }) {
+  const bouquet = useRef<THREE.Sprite>(null);
+  const glow = useRef<THREE.Sprite>(null);
+  const elapsed = useRef(0);
+  useFrame((_, delta) => {
+    if (!bouquet.current || !glow.current || elapsed.current >= 1.35) return;
+    const material = glow.current.material as THREE.SpriteMaterial;
+    bouquet.current.visible = true;
+    glow.current.visible = true;
+    elapsed.current += Math.min(delta, .05);
+    const progress = Math.min(1, elapsed.current / 1.35);
+    const pop = progress < .22 ? 1 + Math.sin((progress / .22) * Math.PI / 2) * .42 : 1.42 - (progress - .22) * .54;
+    bouquet.current.position.y = .2 + Math.max(0, 1 - progress) * .12;
+    bouquet.current.scale.set(size * pop, size * pop, 1);
+    material.opacity = progress < .72 ? .5 : Math.max(0, .5 * (1 - (progress - .72) / .28));
+    if (progress >= 1) {
+      bouquet.current.visible = false;
+      glow.current.visible = false;
+    }
+  });
+  return <group position={[.22, 0, .3]}>
+    <sprite ref={bouquet} position-y={.2} center={SPRITE_FEET} scale={[size, size, 1]}>
+      <spriteMaterial map={art.bouquet} alphaTest={.2} depthWrite={false} />
+    </sprite>
+    <sprite ref={glow} position-y={.35} scale={[.56, .56, 1]} visible={false}>
+      <spriteMaterial map={art.glow} color={palette(art.css, 'blossom')(2)} transparent opacity={0} depthWrite={false} />
+    </sprite>
+  </group>;
+}
+
+function FlowerOffering({ art, count, highlighted, reduced }: {
+  art: Art; count: number; highlighted: boolean; reduced: boolean;
+}) {
+  const size = .44 + Math.min(4, Math.max(0, count - 1)) * .035;
+  return <group position={[.22, 0, .3]}>
+    <sprite position-y={.2} center={SPRITE_FEET} scale={[size, size, 1]}>
+      <spriteMaterial map={art.bouquet} alphaTest={.2} depthWrite={false} />
+    </sprite>
+    {highlighted && !reduced ? <FlowerBloom art={art} size={size} /> : null}
+  </group>;
 }
 
 function Block({ at, size, color }: {
@@ -375,8 +444,8 @@ function StoneName({ art, name, height }: { art: Art; name: string; height: numb
   </sprite>;
 }
 
-const Gravestone = memo(function Gravestone({ tomb, art, marked, onClick }: {
-  tomb: GardenTomb; art: Art; marked: boolean; onClick: (id: string) => void;
+const Gravestone = memo(function Gravestone({ tomb, art, marked, flowerMoment, reduced, onClick }: {
+  tomb: GardenTomb; art: Art; marked: boolean; flowerMoment: boolean; reduced: boolean; onClick: (id: string) => void;
 }) {
   const body = art.stone(tomb.palette, 'stone');
   const edge = art.stone(tomb.palette, 'edge');
@@ -414,10 +483,9 @@ const Gravestone = memo(function Gravestone({ tomb, art, marked, onClick }: {
       <mesh position-y={.133}><octahedronGeometry args={[.026, 0]} /><meshBasicMaterial color={palette(art.css, 'light')(1)} /></mesh>
       <sprite position-y={.14} scale={[.31, .31, 1]}><spriteMaterial map={art.glow} transparent depthWrite={false} /></sprite>
     </group>}
-    {tomb.flower_count > 0 && <group position={[.21, 0, .17]} rotation-z={-.27}>
-      <Block at={[0, .08, 0]} size={[.018, .16, .018]} color={palette(art.css, 'woods')(1)} />
-      <mesh position-y={.17}><icosahedronGeometry args={[.055, 0]} /><meshLambertMaterial color={palette(art.css, 'blossom')(2)} /></mesh>
-    </group>}
+    {(tomb.flower_count > 0 || flowerMoment) && (
+      <FlowerOffering art={art} count={Math.max(1, tomb.flower_count)} highlighted={flowerMoment} reduced={reduced} />
+    )}
     {marked && <StoneName art={art} name={tomb.project_name} height={height + .14} />}
   </group>;
 });
@@ -486,8 +554,20 @@ const Landscape = memo(function Landscape({ art, cellX, cellZ, maxX, maxZ }: {
   </>;
 });
 
-function EmoteBubble({ art, emote }: { art: Art; emote: GardenEmote }) {
-  return <sprite position={[0, .91, 0]} scale={[.36, .32, 1]}>
+function EmoteBubble({ art, emote, reduced }: { art: Art; emote: GardenEmote; reduced: boolean }) {
+  const bubble = useRef<THREE.Sprite>(null);
+  const elapsed = useRef(0);
+  useEffect(() => { elapsed.current = 0; }, [emote]);
+  useFrame((_, delta) => {
+    if (!bubble.current || reduced) return;
+    elapsed.current = Math.min(1.8, elapsed.current + Math.min(delta, .05));
+    const progress = elapsed.current / 1.8;
+    const pop = progress < .16 ? .62 + progress / .16 * .48 : 1.1 - Math.max(0, progress - .16) * .12;
+    bubble.current.position.y = .91 + Math.sin(progress * Math.PI) * .17;
+    bubble.current.scale.set(.36 * pop, .32 * pop, 1);
+    (bubble.current.material as THREE.SpriteMaterial).opacity = progress > .76 ? Math.max(0, 1 - (progress - .76) / .24) : 1;
+  });
+  return <sprite ref={bubble} position={[0, .91, 0]} scale={reduced ? [.36, .32, 1] : [.22, .2, 1]}>
     <spriteMaterial map={art.emote(emote)} transparent alphaTest={.08} depthWrite={false} />
   </sprite>;
 }
@@ -499,6 +579,7 @@ function VisitorSprite({ art, x, z, direction, tone, emote, reduced }: {
   const sprite = useRef<THREE.Sprite>(null);
   const initialized = useRef(false);
   const phase = useRef(0);
+  const emotePhase = useRef(0);
   const pose = useRef('');
   useFrame((_, delta) => {
     if (!group.current || !sprite.current) return;
@@ -510,20 +591,25 @@ function VisitorSprite({ art, x, z, direction, tone, emote, reduced }: {
     pos.z += (z - pos.z) * a;
     const moving = distance > .025 && !reduced;
     if (moving) phase.current += Math.min(delta, .05) * 10;
+    if (emote && !reduced) emotePhase.current += Math.min(delta, .05);
+    else if (!emote) emotePhase.current = 0;
     const stride = moving ? 1 + (Math.floor(phase.current / Math.PI) % 2) : 0;
-    const nextPose = `${tone}/${direction}/${emote === 'wave'}/${stride}`;
+    const waveFrame = emote === 'wave' && !reduced ? Math.floor(emotePhase.current * 8) % 2 : 0;
+    const nextPose = `${tone}/${direction}/${emote === 'wave'}/${stride}/${waveFrame}`;
     if (pose.current !== nextPose) {
-      (sprite.current.material as THREE.SpriteMaterial).map = art.person(tone, direction, emote === 'wave', stride);
+      (sprite.current.material as THREE.SpriteMaterial).map = art.person(tone, direction, emote === 'wave', stride, waveFrame);
       pose.current = nextPose;
     }
-    sprite.current.position.y = moving ? Math.abs(Math.sin(phase.current * 2)) * .035 : 0;
+    const stepBounce = moving ? Math.abs(Math.sin(phase.current * 2)) * .035 : 0;
+    const greetingBounce = emote && !reduced ? Math.sin(Math.min(1, emotePhase.current / 1.8) * Math.PI) * .075 : 0;
+    sprite.current.position.y = stepBounce + greetingBounce;
   });
   return <group ref={group}>
     <Shade art={art} width={.31} depth={.2} />
     <sprite ref={sprite} center={SPRITE_FEET} scale={[.39, .546, 1]}>
       <spriteMaterial map={art.person(tone, direction, emote === 'wave')} alphaTest={.4} />
     </sprite>
-    {emote && <EmoteBubble art={art} emote={emote} />}
+    {emote && <EmoteBubble art={art} emote={emote} reduced={reduced} />}
   </group>;
 }
 
@@ -648,6 +734,7 @@ function World(props: HD2DSceneProps) {
   const selfSprite = useRef<THREE.Sprite>(null);
   const selfPose = useRef('');
   const walk = useRef(0);
+  const selfEmotePhase = useRef(0);
   const reducedMotion = useSyncExternalStore(watchMotion, readMotion, () => true);
   const occupied = useMemo(() => new Map(props.tombs.map((t) => [`${t.plot_x},${t.plot_z}`, t])), [props.tombs]);
   const bounds = useMemo(() => props.tombs.reduce((b, t) => ({
@@ -721,6 +808,7 @@ function World(props: HD2DSceneProps) {
       cameraReady.current = false;
     }
   }, [props.player, props.direction]);
+  useEffect(() => { selfEmotePhase.current = 0; }, [props.emote]);
   useLayoutEffect(() => {
     fitGardenCamera(camera, size.width, size.height);
   }, [camera, size]);
@@ -735,14 +823,20 @@ function World(props: HD2DSceneProps) {
     const pos = current.current;
     let dx = 0, dz = 0;
     let facing = lastReport.current.direction;
-    const has = (d: SceneDirection) => keys.current.has(d) || props.touchDirection === d;
+    const has = (d: SceneDirection) => keys.current.has(d) || Boolean(props.touchDirections?.includes(d));
     if (!paused) {
       dx = Number(has('east')) - Number(has('west'));
       dz = Number(has('south')) - Number(has('north'));
     }
     let moved = false;
     if (dx || dz) {
-      facing = dx ? (dx > 0 ? 'east' : 'west') : (dz > 0 ? 'south' : 'north');
+      if (dx > 0 && dz > 0) facing = 'south-east';
+      else if (dx > 0 && dz < 0) facing = 'north-east';
+      else if (dx < 0 && dz > 0) facing = 'south-west';
+      else if (dx < 0 && dz < 0) facing = 'north-west';
+      else if (dx > 0) facing = 'east';
+      else if (dx < 0) facing = 'west';
+      else facing = dz > 0 ? 'south' : 'north';
       const step = dt * 1.18 / Math.hypot(dx, dz);
       const nx = THREE.MathUtils.clamp(pos.x + dx * step, 0, bounds.x);
       const nz = THREE.MathUtils.clamp(pos.z + dz * step, 0, bounds.z);
@@ -760,21 +854,28 @@ function World(props: HD2DSceneProps) {
       sinceReport.current = 0; lastReport.current = { x, z, direction: facing }; props.onMove({ x, z }, facing);
     }
     if (self.current) self.current.position.set(pos.x, 0, pos.z);
+    if (props.emote && !reducedMotion) selfEmotePhase.current += dt;
+    else if (!props.emote) selfEmotePhase.current = 0;
     if (selfSprite.current) {
       const walking = moved && !reducedMotion;
       if (walking) walk.current += dt * 10;
       const stride = walking ? 1 + (Math.floor(walk.current / Math.PI) % 2) : 0;
-      selfSprite.current.position.y = walking ? Math.abs(Math.sin(walk.current * 2)) * .035 : 0;
-      const nextPose = `${props.tone ?? 0}/${facing}/${props.emote === 'wave'}/${stride}`;
+      const waveFrame = props.emote === 'wave' && !reducedMotion ? Math.floor(selfEmotePhase.current * 8) % 2 : 0;
+      const greetingBounce = props.emote && !reducedMotion
+        ? Math.sin(Math.min(1, selfEmotePhase.current / 1.8) * Math.PI) * .075
+        : 0;
+      const stepBounce = walking ? Math.abs(Math.sin(walk.current * 2)) * .035 : 0;
+      selfSprite.current.position.y = greetingBounce + stepBounce;
+      const nextPose = `${props.tone ?? 0}/${facing}/${props.emote === 'wave'}/${stride}/${waveFrame}`;
       if (selfPose.current !== nextPose) {
-        (selfSprite.current.material as THREE.SpriteMaterial).map = art.person(props.tone ?? 0, facing, props.emote === 'wave', stride);
+        (selfSprite.current.material as THREE.SpriteMaterial).map = art.person(props.tone ?? 0, facing, props.emote === 'wave', stride, waveFrame);
         selfPose.current = nextPose;
       }
     }
     const ease = !cameraReady.current || reducedMotion ? 1 : 1 - Math.exp(-8 * dt);
     const target = cameraTarget.current.set(pos.x + 1.3, 5.6, pos.z + 7.5);
     activeCamera.position.lerp(target, ease);
-    activeCamera.lookAt(activeCamera.position.x - 1.3, activeCamera.position.y - 5.48, activeCamera.position.z - 7.5);
+    activeCamera.lookAt(pos.x, .12, pos.z);
     cameraReady.current = true;
   });
   const sky = palette(art.css, 'sky')();
@@ -796,12 +897,15 @@ function World(props: HD2DSceneProps) {
     {candle && candle.candle_count > 0 && <pointLight position={[candle.plot_x - .19, .23, candle.plot_z + .2]} color={light(0)} intensity={.33} distance={1} />}
     <Landscape art={art} cellX={cellX} cellZ={cellZ} maxX={bounds.x} maxZ={bounds.z} />
     {visible.map((tomb) => <Gravestone key={tomb.id} tomb={tomb} art={art}
-      marked={tomb.id === closest || tomb.id === props.selectedId} onClick={clickStone} />)}
+      marked={tomb.id === closest || tomb.id === props.selectedId}
+      flowerMoment={tomb.id === props.flowerMomentId}
+      reduced={reducedMotion}
+      onClick={clickStone} />)}
     {props.showAvatar !== false && <group ref={self}><Shade art={art} width={.34} depth={.21} />
       <sprite ref={selfSprite} center={SPRITE_FEET} scale={[.4, .56, 1]}>
         <spriteMaterial map={art.person(props.tone ?? 0, props.direction ?? 'south', props.emote === 'wave')} alphaTest={.4} />
       </sprite>
-      {props.emote && <EmoteBubble art={art} emote={props.emote} />}
+      {props.emote && <EmoteBubble art={art} emote={props.emote} reduced={reducedMotion} />}
     </group>}
     {(props.visitors ?? []).filter((v) => Math.abs(v.x - cellX) < 10 && Math.abs(v.z - cellZ) < 8).map((v) =>
       <VisitorSprite key={v.visitorId} art={art} x={v.x} z={v.z} direction={v.direction}
