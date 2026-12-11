@@ -1,0 +1,298 @@
+# Aquí Yace: plan de implementación (MVP)
+
+> Documento de producto y arquitectura. Las reglas operativas para el agente que construye la app están en [`agent.md`](../agent.md). Si ambos documentos se contradicen, manda `agent.md` en lo operativo y este plan en el alcance.
+
+---
+
+## 1. Visión y alcance
+
+**Visión.** Aquí Yace es un cementerio digital de proyectos abandonados. Cada proyecto es una tumba que cualquiera puede visitar para encender una vela, dejar una flor o escribir un mensaje de aliento. La meta no es lamentar el abandono sino convertirlo en comunidad: que quien enterró una idea descubra que a otros les importa, que otras personas tuvieron la misma idea, y que quizá valga la pena retomarla.
+
+**Tono.** Respetuoso y cálido. Nunca se burla de un proyecto ni de su autor.
+
+### Dentro del MVP
+
+| Área | Incluye |
+|---|---|
+| Tumbas | Crear tumba sin cuenta: nombre, usuario de GitHub, descripción breve, URL de repositorio (opcional), URL hosteada (opcional), diseño de lápida y paleta. Insignias "Código en GitHub" y "Sitio en vivo". Listado y detalle en tiempo real. |
+| Interacciones | Velas y flores con contadores públicos. Comentarios de aliento con marca opcional ("Esta idea merece continuar", "Yo la usaría", "Yo también tuve esta idea"). Contador de ideas similares con enlaces a las tumbas parecidas. |
+| Compartir | Imagen vertical para historias (1080×1920) e imagen de vista previa para redes (1200×630). Web Share API con alternativa de descarga y copia de enlace. |
+| Cuentas | Sesión anónima invisible para interactuar. Inicio de sesión opcional con GitHub para ver "Mis tumbas" con sus reacciones recibidas y conservarlas entre dispositivos. |
+| Moderación | Agente ADK que cada 20 minutos revisa contenido nuevo y lo aprueba, marca u oculta. Filtro sincrónico mínimo al publicar. |
+| Idiomas | Inglés por defecto, español opcional, con selector persistente. |
+
+### Fuera del MVP (no construir)
+
+Búsqueda y filtros, perfiles públicos, seguidores, notificaciones, edición de tumbas, imágenes subidas por usuarios, panel de administración propio (se usa Supabase Studio), apelaciones de moderación, traducción automática del contenido de usuarios, más idiomas.
+
+### Decisiones tomadas donde el enunciado no era explícito
+
+| Decisión | Motivo |
+|---|---|
+| Next.js (App Router) + TypeScript estricto, desplegado en Vercel. | Encaja con `@supabase/ssr` y con el rol pedido; Vercel es el despliegue nativo de Next.js. |
+| "Sin cuenta" se implementa con **sesiones anónimas de Supabase Auth** protegidas con Cloudflare Turnstile. | Da un `auth.uid()` por visitante para RLS y límites anti-spam, sin pedir datos, y permite convertir la sesión en cuenta sin perder tumbas. |
+| El inicio de sesión es solo con **GitHub OAuth**. | El público son desarrolladores y evita guardar contraseñas. |
+| Se agrega un campo **descripción** (máx. 500 caracteres) a la tumba. | El enunciado pide moderar descripciones y sin ella no se puede calcular la similitud de ideas. |
+| "Sus reacciones" en "Mis tumbas" = reacciones **recibidas** por las tumbas del usuario. | Es lo que motiva a retomar un proyecto. |
+| Una vela y una flor por visitante, por tumba y por día. | Mantiene los contadores significativos y limita el spam. |
+| La similitud de ideas usa **embeddings multilingües (Gemini) + pgvector**. | Detecta "recipe app" ≈ "app de recetas" entre idiomas; la similitud de texto no lo hace. |
+| El usuario de GitHub escrito por el creador se muestra como texto no verificado, salvo que el creador inicie sesión con esa misma cuenta de GitHub. | Evita suplantaciones sin consultar ni guardar datos de perfil de GitHub. |
+| El dueño con sesión de GitHub puede eliminar su tumba. | Es la mitigación mínima del riesgo de privacidad (sección 7). |
+| Sin imágenes subidas por usuarios. | Moderar imágenes queda fuera del alcance; Storage se usa para las imágenes de compartir. |
+
+---
+
+## 2. Arquitectura y uso de Supabase
+
+```
+Navegador (Next.js)
+  ├── lecturas ─────────────► Supabase Database (PostgREST, RLS)
+  ├── realtime ─────────────► Supabase Realtime (Broadcast, canal privado)
+  ├── sesión ───────────────► Supabase Auth (anónima + GitHub)
+  ├── velas/flores ─────────► RPC react() (SECURITY DEFINER)
+  └── crear/comentar/compartir/eliminar ─► Supabase Edge Functions
+                                              ├── Database (service role)
+                                              ├── Storage (share-cards)
+                                              └── Gemini (embeddings)
+
+Supabase Cron (cada 20 min) ─► Edge Function moderation-sweep ─► Agente ADK (Gemini) ─► Database
+```
+
+| Función de Supabase | Uso significativo en el MVP |
+|---|---|
+| **Database** | Tumbas, comentarios, reacciones, registro de moderación, tickets de reclamo, pgvector para similitud, RLS en todas las tablas, triggers de contadores y de Realtime. |
+| **Auth** | Sesiones anónimas con captcha, GitHub OAuth, vinculación de identidad anónima → GitHub, `auth.uid()` en todas las políticas. |
+| **Realtime** | Broadcast desde la base de datos (triggers) a los canales `graveyard` y `tomb:{id}`: tumbas nuevas, contadores, comentarios nuevos y retiradas por moderación. |
+| **Storage** | Bucket `share-cards` con las imágenes de historia y vista previa; bucket `assets` con las fuentes que usa el generador. |
+| **Edge Functions** | `tomb`, `comment`, `share-card`, `moderation-sweep`. Validación, límites, embeddings, generación de imágenes y el agente de moderación. |
+| **Cron** (pg_cron + pg_net) | Dispara `moderation-sweep` cada 20 minutos y la limpieza diaria de usuarios anónimos sin contenido. |
+
+---
+
+## 3. Modelo de datos
+
+Todas las tablas viven en el esquema `public` con RLS activado. Los nombres de tablas y columnas están en inglés.
+
+### 3.1 `tombs`
+
+| Columna | Tipo | Reglas | Por qué |
+|---|---|---|---|
+| `id` | `uuid` PK | `gen_random_uuid()` | Identificador interno. |
+| `slug` | `text` unique | 10 caracteres nanoid | URL corta y no enumerable para compartir. |
+| `owner_id` | `uuid` → `auth.users` | `on delete set null` | Dueño (anónimo o con GitHub). Nunca expuesto públicamente. |
+| `project_name` | `text` | 2–80 caracteres | Nombre del proyecto. |
+| `description` | `text` null | ≤ 500 caracteres | Qué era la idea; base de la similitud. |
+| `github_username` | `text` | regex de usuario GitHub (1–39, alfanumérico y guiones) | Requerido por el enunciado. |
+| `github_verified` | `boolean` | default `false` | `true` solo si el dueño inició sesión con esa cuenta de GitHub. |
+| `repo_url` | `text` null | `^https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/?$` | Solo repos de GitHub, para la insignia. |
+| `live_url` | `text` null | `https://`, ≤ 200, sin credenciales, sin IP ni localhost | Insignia "Sitio en vivo". |
+| `design` | `text` | `classic`, `slab`, `obelisk`, `pixel` | Diseño de lápida (ver `agent.md`). |
+| `palette` | `text` | `granite`, `marble`, `sandstone`, `slate`, `moss`, `dusk` | Paleta aprobada. |
+| `locale` | `text` | `en` o `es` | Idioma en que se escribió el contenido (para moderar y para `lang`). |
+| `candle_count`, `flower_count` | `int` | default 0 | Contadores desnormalizados: lectura barata y payload de Realtime. |
+| `revival_count`, `same_idea_count` | `int` | default 0 | Comentarios con marca "merece continuar" / "yo también tuve esta idea". |
+| `embedding` | `vector(768)` null | índice HNSW `vector_cosine_ops` | Similitud de ideas. Nunca expuesto. |
+| `moderation_status` | `text` | `pending`, `approved`, `flagged`, `hidden` | Estado de moderación. |
+| `moderation_attempts` | `int` | default 0 | Reintentos del agente. |
+| `moderation_lease_until` | `timestamptz` null | | Evita que dos ejecuciones revisen lo mismo. |
+| `created_at` | `timestamptz` | `now()` | Fecha de entierro mostrada en la lápida. |
+
+### 3.2 `comments`
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | `uuid` PK | |
+| `tomb_id` | `uuid` → `tombs` | `on delete cascade` |
+| `author_id` | `uuid` → `auth.users` | `on delete set null`; nunca expuesto |
+| `display_name` | `text` null | ≤ 40; vacío se muestra como "Anonymous visitor" / "Visitante anónimo" |
+| `body` | `text` | 1–500 caracteres |
+| `encouragement` | `text` null | `keep_going`, `would_use`, `same_idea` |
+| `locale` | `text` | `en` o `es` |
+| `moderation_status`, `moderation_attempts`, `moderation_lease_until` | | igual que `tombs` |
+| `created_at` | `timestamptz` | |
+
+Por qué la marca va en el comentario y no aparte: el enunciado la asocia al comentario de aliento, y un trigger mantiene `revival_count` y `same_idea_count` en la tumba.
+
+### 3.3 `reactions`
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | `bigint` identity PK | |
+| `tomb_id` | `uuid` → `tombs` | `on delete cascade` |
+| `actor_id` | `uuid` → `auth.users` | `on delete cascade` |
+| `kind` | `text` | `candle` o `flower` |
+| `day` | `date` | `(now() at time zone 'utc')::date` |
+| | | `unique (tomb_id, actor_id, kind, day)` |
+
+Por qué: la restricción única impone "una por día" en la base de datos, no en el cliente. El trigger `after insert` incrementa el contador; los contadores son históricos y no se decrementan si se borra un usuario anónimo.
+
+### 3.4 Tablas internas (sin acceso desde el cliente)
+
+- `moderation_log(id, target_type, target_id, decision, category, confidence, reason, model, created_at)`: auditoría de cada decisión del agente. Se revisa desde Supabase Studio.
+- `claim_tickets(id, ticket_hash, anon_user_id, expires_at, redeemed_at)`: traspaso de tumbas de una sesión anónima a una cuenta GitHub existente (flujo 4.3).
+
+### 3.5 Privilegios de columna y RLS
+
+Se revoca `select` sobre las tablas a `anon` y `authenticated` y se concede solo por columnas públicas. `owner_id`, `author_id`, `embedding`, `moderation_*` nunca son legibles por el cliente.
+
+| Tabla | SELECT | INSERT | UPDATE | DELETE |
+|---|---|---|---|---|
+| `tombs` | `anon`, `authenticated`: `moderation_status <> 'hidden'` | ninguno (Edge Function `tomb`) | ninguno | ninguno (Edge Function `tomb`) |
+| `comments` | `moderation_status <> 'hidden'` y tumba visible | ninguno (Edge Function `comment`) | ninguno | ninguno |
+| `reactions` | `authenticated`: `actor_id = auth.uid()` | ninguno (RPC `react`) | ninguno | ninguno |
+| `moderation_log`, `claim_tickets` | ninguno | ninguno | ninguno | ninguno |
+| `realtime.messages` | `anon`, `authenticated`: tema `graveyard` o `tomb:%` | ninguno | | |
+| `storage.objects` (`share-cards`) | bucket público de lectura | ninguno (service role) | ninguno | ninguno |
+
+Por qué las escrituras de texto pasan por Edge Functions y no por RLS directo: necesitan validación, límites de frecuencia, filtro previo, embeddings y generación de imágenes, que no caben en una política.
+
+### 3.6 Funciones RPC
+
+| Función | Tipo | Qué hace |
+|---|---|---|
+| `react(p_tomb_id, p_kind)` | `security definer`, requiere `auth.uid()` | Verifica que la tumba sea visible, aplica límite de 60 reacciones/hora por actor, inserta con `on conflict do nothing` y devuelve `{inserted, candle_count, flower_count}`. |
+| `similar_tombs(p_tomb_id, p_limit default 3)` | `security definer`, `stable` | Devuelve el conteo y hasta 3 tumbas visibles con similitud coseno ≥ `0.82` (umbral calibrado en el hito 4). |
+| `my_tombs()` | `security definer`, requiere sesión no anónima | Tumbas del usuario, incluidas las ocultas (con aviso), con contadores y últimos comentarios. |
+| `create_claim_ticket()` | sesión anónima | Crea un ticket de un solo uso (15 min) y devuelve el valor en claro una vez. |
+| `redeem_claim_ticket(p_ticket)` | sesión no anónima | Traspasa tumbas, comentarios y reacciones del usuario anónimo al actual y recalcula `github_verified`. |
+| `claim_moderation_batch(p_limit)` | solo `service_role` | Toma con `for update skip locked` hasta N elementos `pending` sin lease vigente y les pone lease de 10 min. |
+
+`search_path` fijado a `''` en todas las funciones `security definer`.
+
+### 3.7 Triggers
+
+- Contadores: `reactions` → `candle_count`/`flower_count`; `comments` → `revival_count`/`same_idea_count`.
+- Realtime: `tombs` (insert, update de contadores o de estado) envía `realtime.send(...)` al tema `graveyard` con `{id, slug, candle_count, flower_count}` o con evento `removed` si pasa a `hidden`. `comments` (insert, paso a `hidden`) envía a `tomb:{tomb_id}`. El payload nunca incluye texto de usuario: el cliente vuelve a pedir la fila por REST, donde aplica RLS.
+
+---
+
+## 4. Flujos principales
+
+### 4.1 Crear una tumba sin cuenta
+
+1. El visitante abre `/bury` (o `/es/bury`).
+2. Completa el formulario con vista previa en vivo de la lápida (diseño y paleta). El idioma del contenido toma por defecto el idioma de la interfaz.
+3. Al enviar, si no hay sesión, el cliente ejecuta `signInAnonymously({ options: { captchaToken } })` con Turnstile.
+4. El cliente llama a la Edge Function `tomb` (POST) con el JWT.
+5. La función: valida con zod; rechaza si el usuario tiene ≥ 3 tumbas en la última hora; aplica el filtro previo (lista de bloqueo en/es); genera `slug`; calcula el embedding (si falla, queda `null` y el barrido lo completa); marca `github_verified` si la sesión está vinculada a GitHub con el mismo usuario; inserta con `moderation_status = 'pending'`; programa con `EdgeRuntime.waitUntil` la generación de las imágenes de compartir.
+6. El trigger emite Broadcast a `graveyard`; la tumba aparece en vivo para todos.
+7. Redirección a `/t/{slug}` con un aviso: "Sign in with GitHub to keep your tombs on any device."
+
+Errores visibles y traducidos: validación, límite alcanzado, contenido rechazado por el filtro, fallo de red con reintento.
+
+### 4.2 Interactuar
+
+- **Vela / flor**: asegura sesión anónima → `rpc('react')` con actualización optimista → si `inserted = false`, revierte y muestra "You already lit a candle here today".
+- **Comentario**: asegura sesión → Edge Function `comment` (zod, ≤ 10 comentarios / 10 min por actor, filtro previo, máx. 1 enlace) → inserta `pending` → Broadcast a `tomb:{id}`.
+- **Ideas similares**: el detalle de la tumba llama a `similar_tombs` y muestra "N people had a similar idea" (tumbas similares + marcas "same idea") con enlaces a hasta 3 tumbas y la frase "Maybe it's time to bring it back."
+- **Realtime**: el listado se suscribe al canal privado `graveyard`; el detalle, además, a `tomb:{id}`. Los ids recibidos se agrupan (300 ms) y se piden por REST.
+
+### 4.3 Iniciar sesión
+
+1. "Sign in with GitHub" en la cabecera.
+2. Si la sesión actual es anónima: `linkIdentity({ provider: 'github' })` (requiere activar *manual linking*). El `uid` se conserva y las tumbas también.
+3. Si GitHub responde que esa identidad ya pertenece a otro usuario: el cliente llama a `create_claim_ticket()`, guarda el ticket en `sessionStorage`, inicia sesión con `signInWithOAuth` y, al volver a `/auth/callback`, llama a `redeem_claim_ticket(ticket)` y borra el ticket.
+4. En ambos casos se recalcula `github_verified` comparando `github_username` con `identity_data->>'user_name'` de la identidad GitHub. No se guarda ningún otro dato de GitHub.
+5. `/me` muestra "Mis tumbas" vía `my_tombs()`: contadores recibidos, últimos comentarios visibles, estado de moderación propio y botón "Delete tomb" (Edge Function `tomb`, DELETE, que también borra las imágenes de Storage).
+
+### 4.4 Cambiar idioma
+
+- `next-intl` con `localePrefix: 'as-needed'`: inglés en `/`, español en `/es`.
+- El selector de la cabecera cambia la ruta, guarda la cookie `NEXT_LOCALE` y actualiza `<html lang>`.
+- El contenido de usuarios no se traduce; se renderiza con `lang` igual al `locale` con que se escribió.
+
+### 4.5 Compartir
+
+1. Botón "Share" en el detalle.
+2. El cliente pide a la Edge Function `share-card` la imagen `story` en el idioma actual. La función devuelve la URL pública si ya existe en `share-cards/{tomb_id}/story-{locale}.png`; si no, la genera con `og_edge` (lápida, nombre, descripción recortada, fecha de entierro, `aquiyace` + slug), la sube y devuelve la URL.
+3. Si `navigator.canShare({ files })`: Web Share con el archivo (historias de Instagram, WhatsApp, etc.). Si no: descarga del PNG + copiar enlace.
+4. `/t/{slug}` declara `og:image` con `share-cards/{tomb_id}/og-{locale}.png` (generada al crear la tumba).
+5. Las imágenes no incluyen contadores, para no quedar desactualizadas. Se borran si la tumba se oculta o se elimina.
+
+---
+
+## 5. Moderación cada 20 minutos
+
+### 5.1 Capas
+
+1. **Filtro sincrónico** (Edge Functions `tomb` y `comment`): lista de bloqueo normalizada en/es, límite de enlaces y de frecuencia. Rechaza al instante lo evidente.
+2. **Barrido del agente** (cada 20 min): revisa todo lo `pending` y decide `approve`, `flag` o `hide`.
+3. **Revisión humana**: lo `flagged` y el `moderation_log` se revisan en Supabase Studio.
+
+El contenido `pending` es visible mientras espera revisión: así el cementerio se siente vivo en tiempo real. La ventana de exposición máxima (~20 min) se acota con la capa 1.
+
+### 5.2 Programación
+
+```sql
+select cron.schedule(
+  'moderation-sweep',
+  '*/20 * * * *',
+  $$
+  select net.http_post(
+    url     := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/moderation-sweep',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'publishable_key'),
+      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'moderation_cron_secret')
+    ),
+    body    := '{}'::jsonb
+  );
+  $$
+);
+```
+
+La función rechaza cualquier llamada sin `x-cron-secret` válido.
+
+### 5.3 Ejecución
+
+1. `claim_moderation_batch(200)` toma tumbas y comentarios pendientes con lease.
+2. Se arma un lote por cada 25 elementos, como JSON con `id`, `type`, `fields` (texto) y `locale`.
+3. Un **agente ADK** (`LlmAgent` de `@google/adk` para TypeScript, modelo Gemini Flash configurable con `MODERATION_MODEL`) recibe la política de contenido (sección 5 de `agent.md`) y devuelve, con esquema de salida estricto: `{ id, type, decision, category, confidence, reason }`.
+4. **El agente decide; el código aplica.** El agente no tiene herramientas ni acceso a la base de datos. La función valida la salida y aplica:
+   - `hide` si la categoría es prohibida con `confidence ≥ 0.8`.
+   - `flag` si `0.5 ≤ confidence < 0.8`, o si es lenguaje inapropiado sin un blanco concreto, o burla leve hacia el proyecto.
+   - `approve` en el resto.
+5. Por cada decisión: actualiza `moderation_status`, escribe en `moderation_log`, y si es `hide` dispara el Broadcast `removed` y borra las imágenes de compartir.
+6. Completa embeddings que falten.
+7. Si el modelo falla, el lease expira y el elemento se reintenta en el siguiente barrido. Al tercer fallo pasa a `flagged`.
+
+**Prompt injection:** el contenido de usuario se envía solo como datos JSON delimitados, y la instrucción del agente ordena ignorar cualquier instrucción contenida en ellos. Una salida que no cumple el esquema se descarta completa.
+
+**Presentación:** `flagged` se muestra colapsado con el aviso "This message was flagged for review" y la opción de expandirlo; `hidden` no se muestra (el dueño lo ve en `/me` con el aviso "Hidden by moderation").
+
+**Compatibilidad:** si en el hito 7 `@google/adk` no funciona en el runtime Deno de Edge Functions, el agente ADK se despliega en Python en Cloud Run y `moderation-sweep` lo invoca por HTTP con un secreto compartido. El resto del diseño no cambia.
+
+---
+
+## 6. Hitos antes de publicar
+
+Cada hito termina con `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build` en verde, y con push a la rama del hito y PR a `main`.
+
+| # | Hito | Criterios de aceptación verificables |
+|---|---|---|
+| H0 | Base del repositorio | Next.js + TS estricto + pnpm + ESLint + Prettier + `next-intl`. `/` en inglés y `/es` en español renderizan. `agent.md` y este plan en el repo. CI de GitHub Actions corre lint, typecheck, test y build. Supabase CLI inicializado (`supabase/`). |
+| H1 | Base de datos | Migraciones de las secciones 3.1 a 3.7 aplican desde cero con `supabase db reset`. Pruebas pgTAP: `anon` no lee filas `hidden`; no lee `owner_id`, `author_id` ni `embedding`; no inserta en ninguna tabla; `react` respeta el límite diario. `get_advisors` (security) sin avisos. |
+| H2 | Crear tumba | Un visitante sin cuenta crea una tumba en ≤ 3 pasos. Los 4 diseños × 6 paletas se ven y pasan la prueba de contraste. Datos inválidos muestran error traducido. La cuarta tumba en una hora es rechazada. |
+| H3 | Cementerio en tiempo real | Con dos navegadores abiertos, una tumba creada en uno aparece en el otro en < 3 s sin recargar. Prueba automatizada: un cliente con la clave publicable recibe en `graveyard` y no puede enviar. Si `anon` no puede unirse a canales privados, se abre sesión anónima al cargar el cementerio y la prueba se repite. |
+| H4 | Interacciones | Vela y flor actualizan contadores en vivo en otro navegador; la segunda vela del mismo día se rechaza con mensaje. Comentarios con marca incrementan `revival_count`/`same_idea_count`. Con un conjunto semilla de 20 ideas (en/es), `similar_tombs` encuentra los pares equivalentes entre idiomas; el umbral queda documentado. |
+| H5 | Cuentas | Tumba creada anónimamente sigue en `/me` tras vincular GitHub (camino `linkIdentity`) y tras el camino del ticket. `github_verified` se activa solo si coincide el usuario. Eliminar borra la fila y los archivos de Storage. |
+| H6 | Compartir | La imagen de historia mide 1080×1920 y la de vista previa 1200×630, en ambos idiomas. El enlace compartido muestra la vista previa en un validador de Open Graph. En escritorio sin Web Share se ofrece descarga + copiar enlace. |
+| H7 | Moderación | El cron aparece en `cron.job` y se ejecuta cada 20 min. Con un conjunto de prueba (odio, spam, doxxing, burla leve, aliento normal en en/es) las decisiones coinciden con lo esperado en ≥ 90 %; todo queda en `moderation_log`. Lo oculto desaparece en vivo de otros navegadores. Una llamada sin `x-cron-secret` recibe 401. |
+| H8 | Preparación para publicar | axe sin violaciones *serious* ni *critical* en `/`, `/bury`, `/t/[slug]`, `/me` en ambos idiomas. Prueba de claves i18n: `en.json` y `es.json` tienen exactamente las mismas claves. Navegación completa por teclado. `prefers-reduced-motion` desactiva animaciones de llama. Ningún secreto en el bundle del cliente (búsqueda de `service_role`, `sb_secret_`, `GEMINI`). Políticas de privacidad y de contenido publicadas en ambos idiomas. |
+
+---
+
+## 7. Riesgos y mitigaciones
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Contenido de odio, acoso o dañino | Daña a personas y al tono de la comunidad | Filtro sincrónico + agente cada 20 min + revisión humana de lo marcado. Payloads de Realtime sin texto. Política de contenido publicada. |
+| Ventana de 20 min con contenido sin revisar | Exposición temporal | Filtro sincrónico; `hide` se propaga en vivo; los enlaces llevan `rel="nofollow ugc noopener noreferrer"`. |
+| Spam de velas y flores | Contadores sin sentido | Única por día en BD, límite de 60/h en `react`, captcha en el alta anónima y límite de altas anónimas por IP de Supabase Auth. |
+| Spam de tumbas y comentarios | Ruido y enlaces maliciosos | Límites por actor en Edge Functions, máximo 1 enlace por comentario, `live_url` solo `https` sin IP ni credenciales, categoría `spam` en el agente. |
+| Suplantación de usuarios de GitHub | Atribuir un proyecto a otra persona | Usuario mostrado como no verificado salvo coincidencia con la identidad GitHub del dueño; categoría `impersonation`. |
+| Privacidad de datos de GitHub | Guardar más de lo necesario | Solo se guarda el `user_name` escrito o vinculado; no se consulta la API de GitHub, ni avatares, ni correos. `owner_id`/`author_id` no expuestos. Eliminación de tumba por el dueño. |
+| Acumulación de usuarios anónimos | Datos personales innecesarios | Cron diario que borra usuarios anónimos de más de 30 días sin tumbas ni comentarios. |
+| Prompt injection al moderador | El contenido manipula la decisión | Datos delimitados, salida con esquema estricto, agente sin herramientas, umbrales aplicados por código. |
+| Costo de Gemini | Gasto imprevisto | Lotes de 25, modelo Flash, embeddings solo al crear; límite de gasto en Google Cloud. |
+| Fuga de secretos | Compromiso total | Clave secreta y `GEMINI_API_KEY` solo como secretos de Edge Functions; comprobación del bundle en H8. |
