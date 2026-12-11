@@ -90,11 +90,11 @@ function clip(text: string | null, max: number): string | null {
 
 type StoneShapeStyle = { borderRadius?: string; clipPath?: string; transform?: string };
 
-function stoneShapeStyle(design: CardTomb["design"]): StoneShapeStyle {
+function stoneShapeStyle(design: CardTomb["design"], width: number): StoneShapeStyle {
   switch (design) {
     case "arch":
     case "classic":
-      return { borderRadius: `${w / 2}px ${w / 2}px 12px 12px` };
+      return { borderRadius: `${width / 2}px ${width / 2}px 12px 12px` };
     case "cross":
     case "celtic":
       return {
@@ -170,7 +170,7 @@ function card(t: CardTomb, kind: ShareKind, locale: Locale, hasFonts: (n: string
         background: pal.stone,
         color: pal.text,
         border: `${story ? 8 : 5}px solid ${pal.border}`,
-        ...stoneShapeStyle(t.design),
+        ...stoneShapeStyle(t.design, stoneW),
         textAlign: "center",
         fontFamily: engrave,
       },
