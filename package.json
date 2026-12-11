@@ -12,7 +12,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "node scripts/test-e2e.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "latest",
@@ -25,6 +26,8 @@
     "zod": "3.24.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.65.2",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",

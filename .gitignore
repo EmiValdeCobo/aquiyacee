@@ -12,6 +12,8 @@ build/
 coverage/
 *.tsbuildinfo
 .vercel/
+playwright-report/
+test-results/
 
 # env (only the example is tracked)
 .env*

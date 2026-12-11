@@ -1,13 +1,8 @@
 'use client';
 
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
-
-const NAMES: Record<(typeof routing.locales)[number], string> = {
-  en: 'English',
-  es: 'Español',
-};
 
 /**
  * EN/ES toggle. next-intl's Link with `locale` sets the NEXT_LOCALE cookie
@@ -15,6 +10,7 @@ const NAMES: Record<(typeof routing.locales)[number], string> = {
  */
 export function LocaleSwitcher({ label }: { label: string }) {
   const locale = useLocale();
+  const t = useTranslations('Header');
   const pathname = usePathname();
 
   return (
@@ -26,7 +22,7 @@ export function LocaleSwitcher({ label }: { label: string }) {
           locale={l}
           lang={l}
           hrefLang={l}
-          aria-label={NAMES[l]}
+          aria-label={t(l === 'en' ? 'localeEnglish' : 'localeSpanish')}
           aria-current={l === locale ? 'true' : undefined}
         >
           {l.toUpperCase()}

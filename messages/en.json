@@ -9,7 +9,9 @@
     "bury": "Bury a project",
     "mine": "My graves",
     "language": "Language",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "localeEnglish": "EN, English",
+    "localeSpanish": "ES, Spanish"
   },
   "Graveyard": {
     "title": "Here lie the projects that didn't make it.",
@@ -220,6 +222,87 @@
     "claimFailed": "We couldn't bring your earlier graves into this account. Please try signing in again."
   },
   "Footer": {
-    "note": "Made for the ideas that are still waiting."
+    "note": "Made for the ideas that are still waiting.",
+    "policyNav": "Policies",
+    "privacy": "Privacy",
+    "guidelines": "Community guidelines"
+  },
+  "Privacy": {
+    "title": "Privacy",
+    "description": "What Aqu\u00ed Yace collects, how it is used, and how to remove a project.",
+    "intro": "This page explains what information Aqu\u00ed Yace handles and the choices available to you.",
+    "updated": "Last updated December 11, 2026",
+    "references": "Service provider policies",
+    "contactLinkLabel": "Contact for privacy requests",
+    "contactLink": "Project repository and contact",
+    "providers": {
+      "github": "GitHub Privacy Statement",
+      "supabase": "Supabase Privacy Policy",
+      "vercel": "Vercel Privacy Notice",
+      "cloudflare": "Cloudflare Turnstile Privacy Addendum",
+      "google": "Google Privacy Policy",
+      "gemini": "Gemini API terms"
+    },
+    "sections": {
+      "public": {
+        "title": "Information you choose to share",
+        "p1": "A project page can show the project name, GitHub username, description, reason it stopped, optional note, memorable detail, and repository or website links that you submit. These pages are public. Anyone may view, copy, or share them.",
+        "p2": "Messages may include an optional display name and are public when visible. Candle and flower reactions appear as public counts. Do not include passwords, private keys, private contact details, or information about someone else."
+      },
+      "accounts": {
+        "title": "Accounts and sign-in",
+        "p1": "Aqu\u00ed Yace creates an anonymous Supabase Auth session when needed to limit abuse and connect your activity to your projects. You can link that session to GitHub to access My Graves on other devices. GitHub and Supabase process sign-in information under their own policies.",
+        "p2": "The app uses the GitHub username you enter on a project page. It marks that username as verified only when it matches the GitHub identity linked to the project owner. It does not create a public profile."
+      },
+      "processing": {
+        "title": "How information is used",
+        "p1": "Supabase provides the database, sign-in, live updates, and storage for generated sharing cards. Vercel hosts the app. Cloudflare Turnstile checks some requests for automated abuse. These providers may process technical information needed to provide and protect their services.",
+        "p2": "Project details—including usernames and links—and messages may be sent to Google Gemini for idea similarity and automated content checks. Google’s data handling depends on whether the service is used under its paid or unpaid terms. Under Google’s current terms, content sent through unpaid services may be used to improve Google products and reviewed by people; paid-service prompts are not used for product improvement. Please do not submit sensitive or confidential information. See Google’s current Gemini API terms below."
+      },
+      "browser": {
+        "title": "Cookies and browser storage",
+        "p1": "Essential Supabase session cookies keep sign-in working. The NEXT_LOCALE cookie remembers your language choice. The selected graveyard layout is stored in your browser’s local storage, and a temporary sign-in ticket may be held in session storage while linking GitHub. The app does not add advertising trackers or analytics cookies. Turnstile may process browser signals for bot protection."
+      },
+      "retention": {
+        "title": "Retention and deletion",
+        "p1": "Public project pages and messages remain available until they are removed by their owner or hidden by moderation. After signing in with the linked GitHub account, use Delete in My Graves to remove a project, its messages and reactions, and its generated sharing cards from this app. Copies already downloaded or shared elsewhere may remain.",
+        "p2": "Anonymous accounts with no projects or messages are automatically removed after 30 days. Account identifiers needed for projects or messages remain attached to that content so it can be managed and protected from abuse."
+      },
+      "contact": {
+        "title": "Questions and requests",
+        "p1": "To remove a project, sign in with its linked GitHub account and use Delete in My Graves. For a privacy question or another request, contact the project maintainer through the project repository. The repository issues are public, so do not include sensitive information there."
+      }
+    }
+  },
+  "Guidelines": {
+    "title": "Community guidelines",
+    "description": "Guidelines for sharing projects and leaving encouragement at Aqu\u00ed Yace.",
+    "intro": "Help keep this a kind place for ideas that may be waiting for another try.",
+    "updated": "Last updated December 11, 2026",
+    "sections": {
+      "purpose": {
+        "title": "What belongs here",
+        "p1": "Aqu\u00ed Yace is a place to remember abandoned projects and support the people who made them. Speak about each idea and its creator with care. A project that stopped is not a reason to shame its author."
+      },
+      "welcome": {
+        "title": "Welcome",
+        "p1": "Share accurate project details and links you have permission to post. Leave encouragement, kind memories, or constructive feedback. Disagreement and gentle humor are welcome when they do not target or belittle a person.",
+        "p2": "Keep messages relevant to the project. Avoid sharing personal information, including your own private contact details or anyone else’s."
+      },
+      "notAllowed": {
+        "title": "Not allowed",
+        "p1": "Do not post hate, targeted harassment, threats, praise or instructions for violence, sexual content, encouragement of self-harm, doxxing, impersonation, scams, spam, phishing, malware, or promotion of illegal activity. Sexual content involving minors is never allowed.",
+        "p2": "Do not mock or shame project authors. Mild profanity without a target may be flagged for review; criticism of an idea is okay when it stays respectful."
+      },
+      "moderation": {
+        "title": "Content checks",
+        "p1": "Some submissions are checked before they are accepted. Other content is reviewed by automated moderation on a recurring schedule, about every 20 minutes. New content may be visible before that check. A post may be flagged or hidden if it appears to break these guidelines.",
+        "p2": "Automated checks can make mistakes. If a project is yours, its review status appears in My Graves after you sign in with the linked GitHub account."
+      },
+      "removal": {
+        "title": "Removing a project",
+        "p1": "You can remove your own project and its messages by signing in with the linked GitHub account and choosing Delete in My Graves. Content hidden by moderation is no longer shown publicly."
+      }
+    }
   }
 }
