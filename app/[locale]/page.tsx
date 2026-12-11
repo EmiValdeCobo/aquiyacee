@@ -1,12 +1,29 @@
-import { useTranslations } from 'next-intl';
-import { setRequestLocale } from 'next-intl/server';
-import { use } from 'react';
-import { Link } from '@/i18n/navigation';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { GraveyardFeed } from '@/components/tomb/graveyard-feed';
+import { createClient } from '@/lib/supabase/server';
+import { hasSupabaseEnv } from '@/lib/supabase/env';
+import { PUBLIC_TOMB_COLUMNS, type PublicTomb } from '@/lib/supabase/queries';
 
-export default function GraveyardPage({ params }: PageProps<'/[locale]'>) {
-  const { locale } = use(params);
+export default async function GraveyardPage({ params }: PageProps<'/[locale]'>) {
+  const { locale } = await params;
   setRequestLocale(locale);
-  const t = useTranslations('Graveyard');
+  const t = await getTranslations('Graveyard');
+  let tombs: PublicTomb[] = [];
+  let loadError = false;
+  const configured = hasSupabaseEnv();
+
+  if (configured) {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('tombs')
+      .select(PUBLIC_TOMB_COLUMNS)
+      .neq('moderation_status', 'hidden')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(24);
+    if (error) loadError = true;
+    else tombs = data ?? [];
+  }
 
   return (
     <>
@@ -14,12 +31,12 @@ export default function GraveyardPage({ params }: PageProps<'/[locale]'>) {
         <h1>{t('title')}</h1>
         <p>{t('lead')}</p>
       </header>
-      <section className="empty" aria-live="polite">
-        <p>{t('empty')}</p>
-        <Link href="/bury" className="btn">
-          {t('emptyAction')}
-        </Link>
-      </section>
+      <GraveyardFeed
+        initialTombs={tombs}
+        locale={locale}
+        unavailable={!configured}
+        initialError={loadError}
+      />
     </>
   );
 }

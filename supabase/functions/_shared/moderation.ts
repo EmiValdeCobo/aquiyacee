@@ -52,7 +52,10 @@ export function applyThresholds(c: Pick<Classification, "category" | "confidence
   if (c.category === "sexual" && c.involves_minors) return "hidden"; // always, no threshold
   if (prohibited && c.confidence >= HIDE_THRESHOLD) return "hidden";
   if (prohibited && c.confidence >= FLAG_THRESHOLD) return "flagged";
-  if ((MILD as readonly string[]).includes(c.category) && c.confidence >= FLAG_THRESHOLD) return "flagged";
+  // Mild mockery and untargeted profanity are always sent for human review
+  // once the classifier assigns that category. The confidence threshold only
+  // applies to the prohibited categories above.
+  if ((MILD as readonly string[]).includes(c.category)) return "flagged";
   return "approved";
 }
 

@@ -15,7 +15,10 @@
     "title": "Aquí yacen las ideas que esperan a alguien.",
     "lead": "Apps, startups y proyectos personales que dejaron de lanzarse. Enciende una vela por los que recuerdas.",
     "empty": "Todavía no hay tumbas. Sé la primera persona en dar descanso a un proyecto.",
-    "emptyAction": "Enterrar un proyecto"
+    "emptyAction": "Enterrar un proyecto",
+    "list": "Tumbas recientes",
+    "loadError": "No pudimos cargar el cementerio. Inténtalo de nuevo.",
+    "unavailable": "El cementerio espera su conexión con Supabase."
   },
   "Bury": {
     "title": "Dar descanso a un proyecto",
@@ -25,12 +28,84 @@
   "Grave": {
     "title": "Una tumba",
     "notFound": "No encontramos una tumba en “{slug}”. Puede que se haya retirado. Vuelve al cementerio para ver las demás.",
-    "back": "Volver al cementerio"
+    "back": "Volver al cementerio",
+    "loadError": "No pudimos cargar esta tumba. Inténtalo de nuevo.",
+    "unavailable": "Esta tumba espera su conexión con Supabase.",
+    "removed": "Esta tumba ya no está visible. Vuelve al cementerio para ver las demás.",
+    "similar": "{count, plural, one {# persona tuvo una idea similar.} other {# personas tuvieron una idea similar.}}",
+    "reviveIdea": "Quizá sea momento de retomarla.",
+    "messages": "{count, plural, one {# mensaje} other {# mensajes}}",
+    "noMessages": "Todavía no hay mensajes. Deja unas palabras de aliento.",
+    "anonymous": "Visitante anónimo",
+    "flagged": "Este mensaje se marcó para revisión"
   },
   "Me": {
     "title": "Mis tumbas",
     "lead": "Los proyectos a los que diste descanso. Conecta GitHub para conservarlos en otros dispositivos.",
-    "signedOut": "Todavía no has enterrado nada desde este navegador."
+    "signedOut": "Inicia sesión con GitHub para ver tus tumbas y conservarlas en otros dispositivos.",
+    "empty": "Todavía no has dado descanso a ningún proyecto.",
+    "emptyAction": "Enterrar un proyecto",
+    "unavailable": "Tus tumbas esperan su conexión con Supabase.",
+    "loadError": "No pudimos cargar tus tumbas. Inténtalo de nuevo.",
+    "status": "Revisión",
+    "moderation": {
+      "pending": "En espera de revisión",
+      "approved": "Visible",
+      "flagged": "Marcada para revisión",
+      "hidden": "Oculta por moderación"
+    },
+    "reactions": "{candles, plural, one {# vela} other {# velas}} · {flowers, plural, one {# flor} other {# flores}}",
+    "comments": "{count, plural, one {# comentario visible} other {# comentarios visibles}}",
+    "hidden": "Esta tumba está oculta mientras se revisa.",
+    "anonymous": "Visitante anónimo",
+    "flagged": "Este mensaje se marcó para revisión"
+  },
+  "Tomb": {
+    "verified": "verificado",
+    "cause": "Causa",
+    "offerings": "Mensajes y ofrendas",
+    "candles": "{count, plural, one {# vela} other {# velas}}",
+    "flowers": "{count, plural, one {# flor} other {# flores}}",
+    "revivals": "{count, plural, one {# idea por retomar} other {# ideas por retomar}}",
+    "sameIdeas": "{count, plural, one {# idea similar} other {# ideas similares}}",
+    "repository": "Código en GitHub",
+    "liveSite": "Sitio en vivo",
+    "flagged": "Esta tumba se marcó para revisión",
+    "deathCause": {
+      "lost_motivation": "Perdí la motivación",
+      "no_time": "Me quedé sin tiempo",
+      "too_complex": "Fue más complejo de lo esperado",
+      "no_users": "No encontré usuarios",
+      "no_money": "Se acabó el dinero",
+      "better_alternative": "Apareció una alternativa mejor",
+      "technical_blocker": "Un obstáculo técnico",
+      "learned_enough": "Aprendí lo que buscaba",
+      "other": "Otra razón"
+    },
+    "encouragement": {
+      "keep_going": "Esta idea merece continuar",
+      "would_use": "Yo la usaría",
+      "same_idea": "Yo también tuve esta idea"
+    }
+  },
+  "Interactions": {
+    "heading": "Deja una ofrenda",
+    "counts": "{candles, plural, one {# vela} other {# velas}} y {flowers, plural, one {# flor} other {# flores}}",
+    "candle": "Enciende una vela",
+    "flower": "Deja una flor",
+    "candleNoun": "vela",
+    "flowerNoun": "flor",
+    "working": "Un momento…",
+    "alreadyReacted": "Ya dejaste una {kind} aquí hoy.",
+    "captchaUnavailable": "Las ofrendas no están disponibles por ahora. Inténtalo más tarde.",
+    "rateLimited": "Has dejado varias ofrendas hace poco. Inténtalo de nuevo en un momento.",
+    "reactionFailed": "No pudimos guardar tu ofrenda. Inténtalo de nuevo."
+  },
+  "Auth": {
+    "signIn": "Iniciar sesión con GitHub",
+    "working": "Conectando…",
+    "signInFailed": "No pudimos iniciar sesión con GitHub. Inténtalo de nuevo.",
+    "claimFailed": "No pudimos recuperar tus tumbas anteriores. Intenta iniciar sesión de nuevo."
   },
   "Footer": {
     "note": "Hecho para las ideas que siguen esperando."

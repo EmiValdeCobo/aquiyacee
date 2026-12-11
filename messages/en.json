@@ -15,7 +15,10 @@
     "title": "Here lie the ideas that are waiting for someone.",
     "lead": "Apps, startups and side projects that stopped shipping. Light a candle for the ones you remember.",
     "empty": "No graves yet. Be the first to lay a project to rest.",
-    "emptyAction": "Bury a project"
+    "emptyAction": "Bury a project",
+    "list": "Recent graves",
+    "loadError": "The graveyard couldn't load just now. Please try again.",
+    "unavailable": "The graveyard is waiting for its Supabase connection."
   },
   "Bury": {
     "title": "Lay a project to rest",
@@ -25,12 +28,84 @@
   "Grave": {
     "title": "A grave",
     "notFound": "We couldn't find a grave at “{slug}”. It may have been removed. Go back to the graveyard to see the others.",
-    "back": "Back to the graveyard"
+    "back": "Back to the graveyard",
+    "loadError": "This grave couldn't be loaded. Please try again.",
+    "unavailable": "This grave is waiting for its Supabase connection.",
+    "removed": "This grave is no longer visible. Return to the graveyard to see the others.",
+    "similar": "{count, plural, one {# person had a similar idea.} other {# people had a similar idea.}}",
+    "reviveIdea": "Maybe it's time to bring it back.",
+    "messages": "{count, plural, one {# message} other {# messages}}",
+    "noMessages": "No messages yet. Leave a little encouragement.",
+    "anonymous": "Anonymous visitor",
+    "flagged": "This message was flagged for review"
   },
   "Me": {
     "title": "My graves",
     "lead": "Projects you laid to rest. Connect GitHub to keep them across devices.",
-    "signedOut": "You haven't buried anything from this browser yet."
+    "signedOut": "Sign in with GitHub to see your graves and keep them across devices.",
+    "empty": "You haven't laid any projects to rest yet.",
+    "emptyAction": "Bury a project",
+    "unavailable": "Your graves are waiting for their Supabase connection.",
+    "loadError": "Your graves couldn't load just now. Please try again.",
+    "status": "Review",
+    "moderation": {
+      "pending": "Awaiting review",
+      "approved": "Visible",
+      "flagged": "Flagged for review",
+      "hidden": "Hidden by moderation"
+    },
+    "reactions": "{candles, plural, one {# candle} other {# candles}} · {flowers, plural, one {# flower} other {# flowers}}",
+    "comments": "{count, plural, one {# visible comment} other {# visible comments}}",
+    "hidden": "This grave is hidden while it is reviewed.",
+    "anonymous": "Anonymous visitor",
+    "flagged": "This message was flagged for review"
+  },
+  "Tomb": {
+    "verified": "verified",
+    "cause": "Cause",
+    "offerings": "Messages and offerings",
+    "candles": "{count, plural, one {# candle} other {# candles}}",
+    "flowers": "{count, plural, one {# flower} other {# flowers}}",
+    "revivals": "{count, plural, one {# idea to revive} other {# ideas to revive}}",
+    "sameIdeas": "{count, plural, one {# similar idea} other {# similar ideas}}",
+    "repository": "Code on GitHub",
+    "liveSite": "Live site",
+    "flagged": "This grave was flagged for review",
+    "deathCause": {
+      "lost_motivation": "Lost motivation",
+      "no_time": "Ran out of time",
+      "too_complex": "More complex than expected",
+      "no_users": "Couldn't find users",
+      "no_money": "Ran out of funding",
+      "better_alternative": "A better alternative appeared",
+      "technical_blocker": "A technical blocker",
+      "learned_enough": "Learned what I came for",
+      "other": "Another reason"
+    },
+    "encouragement": {
+      "keep_going": "This idea deserves to continue",
+      "would_use": "I would use this",
+      "same_idea": "I had this idea too"
+    }
+  },
+  "Interactions": {
+    "heading": "Leave an offering",
+    "counts": "{candles, plural, one {# candle} other {# candles}} and {flowers, plural, one {# flower} other {# flowers}}",
+    "candle": "Light a candle",
+    "flower": "Leave a flower",
+    "candleNoun": "candle",
+    "flowerNoun": "flower",
+    "working": "One moment…",
+    "alreadyReacted": "You already left a {kind} here today.",
+    "captchaUnavailable": "Reactions are temporarily unavailable. Please try again later.",
+    "rateLimited": "You've left many offerings recently. Please try again in a little while.",
+    "reactionFailed": "Your offering couldn't be saved. Please try again."
+  },
+  "Auth": {
+    "signIn": "Sign in with GitHub",
+    "working": "Connecting…",
+    "signInFailed": "GitHub sign in couldn't start. Please try again.",
+    "claimFailed": "We couldn't bring your earlier graves into this account. Please try signing in again."
   },
   "Footer": {
     "note": "Made for the ideas that are still waiting."

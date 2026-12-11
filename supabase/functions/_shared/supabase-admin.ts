@@ -12,8 +12,23 @@ export function supabaseUrl(): string {
 
 export function admin(): SupabaseClient {
   if (client) return client;
-  // New projects inject SUPABASE_SECRET_KEYS / legacy SUPABASE_SERVICE_ROLE_KEY.
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY");
+  // New projects inject named secret keys as JSON; legacy projects inject the
+  // service-role key directly. Prefer the default named secret when present.
+  let key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY");
+  if (!key) {
+    const namedKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
+    if (namedKeys) {
+      try {
+        const parsed: unknown = JSON.parse(namedKeys);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const defaultKey = (parsed as Record<string, unknown>).default;
+          if (typeof defaultKey === "string" && defaultKey.length > 0) key = defaultKey;
+        }
+      } catch {
+        // Treat malformed or missing secret configuration like any absent key.
+      }
+    }
+  }
   if (!key) throw new Error("missing_env");
   client = createClient(supabaseUrl(), key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },

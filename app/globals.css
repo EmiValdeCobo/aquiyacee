@@ -265,6 +265,162 @@ main {
   margin-top: 14px;
 }
 
+.tomb-grid {
+  max-width: var(--page-max);
+  margin: 0 auto 72px;
+  padding: 32px 20px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 18px;
+}
+.tomb-card {
+  min-width: 0;
+  padding: 22px;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+.tomb-card-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tomb-card h2 {
+  font: 400 var(--t-xl) / 1.15 var(--f-engrave);
+  overflow-wrap: anywhere;
+}
+.tomb-card h2 a,
+.tomb-links a {
+  color: var(--marble);
+  text-decoration-color: var(--moss);
+  text-underline-offset: 3px;
+}
+.tomb-card time,
+.tomb-byline,
+.tomb-cause,
+.tomb-offerings {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.tomb-byline {
+  margin-top: 6px;
+}
+.tomb-description {
+  margin-top: 14px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.tomb-memorable {
+  margin-top: 14px;
+  padding-left: 12px;
+  border-left: 2px solid var(--stone);
+  color: var(--marble);
+  font-family: var(--f-engrave);
+  font-size: var(--t-lg);
+  overflow-wrap: anywhere;
+}
+.tomb-cause {
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+.moderation-note {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.moderation-note summary {
+  cursor: pointer;
+}
+.tomb-offerings,
+.tomb-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 18px;
+}
+.tomb-links {
+  font-size: var(--t-xs);
+}
+.tomb-detail {
+  max-width: 900px;
+  margin: 24px auto 72px;
+  padding: 0 20px;
+}
+.tomb-detail .tomb-card {
+  padding: clamp(22px, 5vw, 42px);
+}
+.tomb-comments,
+.tomb-similar,
+.reaction-panel {
+  margin-top: 18px;
+  padding: 22px;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 14px;
+}
+.tomb-comments h2,
+.tomb-similar h2 {
+  margin-bottom: 14px;
+  font: 400 var(--t-xl) / 1.2 var(--f-engrave);
+}
+.comment-list,
+.my-tombs-list {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+}
+.comment-item {
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-line);
+}
+.comment-item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.comment-meta,
+.my-tomb-meta {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.comment-body {
+  margin-top: 4px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.tomb-similar ul {
+  padding-left: 20px;
+}
+.tomb-similar li + li {
+  margin-top: 6px;
+}
+.reaction-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.reaction-buttons .btn {
+  min-height: 44px;
+}
+.reaction-message {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.my-tombs-list > li {
+  padding: 16px;
+  border: 1px solid var(--panel-line);
+  border-radius: 12px;
+}
+.my-tombs-list h2 {
+  font: 400 var(--t-lg) / 1.2 var(--f-engrave);
+}
+.my-tombs-list .comment-item {
+  margin-top: 12px;
+}
+
 .footer {
   padding: 24px 20px 32px;
   text-align: center;
