@@ -14,7 +14,7 @@
 
 | Área | Incluye |
 |---|---|
-| Tumbas | Crear tumba sin cuenta: nombre, usuario de GitHub, descripción breve, causa de muerte (obligatoria, con nota opcional), lo memorable del proyecto (opcional), URL de repositorio (opcional), URL hosteada (opcional), diseño de lápida y paleta. Insignias "Código en GitHub" y "Sitio en vivo". Listado y detalle en tiempo real. |
+| Tumbas | Crear tumba sin cuenta: nombre, usuario de GitHub, descripción breve, causa de muerte (obligatoria, con nota opcional), lo memorable del proyecto (opcional), URL de repositorio (opcional), URL hosteada (opcional), siete diseños de lápida y paleta. El cementerio permite buscar por proyecto o usuario, filtrar por causa, diseño y año de entierro, ordenar por ofrendas o fecha, y cambiar entre cuadrícula, cuadrícula compacta y lista. Insignias "Código en GitHub" y "Sitio en vivo". Listado y detalle en tiempo real. |
 | Interacciones | Velas y flores con contadores públicos. Comentarios de aliento con marca opcional ("Esta idea merece continuar", "Yo la usaría", "Yo también tuve esta idea"). Contador de ideas similares con enlaces a las tumbas parecidas. |
 | Compartir | Imagen vertical para historias (1080×1920) e imagen de vista previa para redes (1200×630). Web Share API con alternativa de descarga y copia de enlace. |
 | Cuentas | Sesión anónima invisible para interactuar. Inicio de sesión opcional con GitHub para ver "Mis tumbas" con sus reacciones recibidas y conservarlas entre dispositivos. |
@@ -23,7 +23,7 @@
 
 ### Fuera del MVP (no construir)
 
-Búsqueda y filtros, perfiles públicos, seguidores, notificaciones, edición de tumbas, imágenes subidas por usuarios, panel de administración propio (se usa Supabase Studio), apelaciones de moderación, traducción automática del contenido de usuarios, más idiomas.
+Perfiles públicos, seguidores, notificaciones, edición de tumbas, imágenes subidas por usuarios, panel de administración propio (se usa Supabase Studio), apelaciones de moderación, traducción automática del contenido de usuarios, más idiomas.
 
 ### Decisiones tomadas donde el enunciado no era explícito
 
@@ -92,7 +92,7 @@ El esquema vive en `supabase/migrations/` y está aplicado en el proyecto Supaba
 | `github_verified` | `boolean` | default `false` | `true` solo si el dueño inició sesión con esa cuenta de GitHub. |
 | `repo_url` | `text` null | `^https://github\.com/<owner>/<repo>/?$` | Solo repos de GitHub, para la insignia. |
 | `live_url` | `text` null | `https://`, ≤ 200, sin credenciales, sin IP ni `localhost` | Insignia "Sitio en vivo". |
-| `design` | enum `tomb_design` | `classic`, `slab`, `obelisk`, `pixel` | Diseño de lápida (ver `agent.md`). |
+| `design` | enum `tomb_design` | `arch`, `cross`, `celtic`, `old`, `obelisk`, `gothic`, `slab`; `classic` y `pixel` se conservan para tumbas existentes | Diseño de lápida (ver `DESIGN.md`). |
 | `palette` | enum `tomb_palette` | `granite`, `marble`, `sandstone`, `slate`, `moss`, `dusk` | Paleta aprobada. |
 | `locale` | enum `content_locale` | `en` o `es` | Idioma en que se escribió el contenido (para moderar y para `lang`). |
 | `candle_count`, `flower_count` | `int` | ≥ 0 | Contadores desnormalizados para lectura barata. |
@@ -297,8 +297,8 @@ Cada hito termina con `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build` 
 |---|---|---|
 | H0 | Base del repositorio | Next.js + TS estricto + pnpm + ESLint + Prettier + `next-intl`. `/` en inglés y `/es` en español renderizan. `agent.md` y este plan en el repo. CI de GitHub Actions corre lint, typecheck, test y build. Supabase CLI inicializado (`supabase/`). |
 | H1 | Base de datos | Migraciones de las secciones 3.1 a 3.7 aplican desde cero con `supabase db reset`. Pruebas pgTAP: `anon` no lee filas `hidden`; no lee `owner_id`, `author_id` ni `embedding`; no inserta en ninguna tabla; `react` respeta el límite diario. `get_advisors` (security) sin avisos. |
-| H2 | Crear tumba | Un visitante sin cuenta crea una tumba en ≤ 3 pasos. Los 4 diseños × 6 paletas se ven y pasan la prueba de contraste. Datos inválidos muestran error traducido. La cuarta tumba en una hora es rechazada. |
-| H3 | Cementerio en tiempo real | Con dos navegadores abiertos, una tumba creada en uno aparece en el otro en < 3 s sin recargar. Una tumba ocultada por moderación desaparece en vivo. Prueba automatizada: un mensaje Broadcast falso con un `id` inexistente no muestra nada. Al conectarse el primer cliente se comprueba que `realtime.messages` recibe los mensajes de los triggers. |
+| H2 | Crear tumba | Un visitante sin cuenta crea una tumba en ≤ 3 pasos. Los 7 diseños × 6 paletas se ven y pasan la prueba de contraste. Datos inválidos muestran error traducido. La cuarta tumba en una hora es rechazada. |
+| H3 | Cementerio en tiempo real | Con dos navegadores abiertos, una tumba creada en uno aparece en el otro en < 3 s sin recargar. La búsqueda, los filtros y las tres vistas funcionan sobre el listado; la vista elegida se recuerda. Una tumba ocultada por moderación desaparece en vivo. Prueba automatizada: un mensaje Broadcast falso con un `id` inexistente no muestra nada. Al conectarse el primer cliente se comprueba que `realtime.messages` recibe los mensajes de los triggers. |
 | H4 | Interacciones | Vela y flor actualizan contadores en vivo en otro navegador; la segunda vela del mismo día se rechaza con mensaje. Comentarios con marca incrementan `revival_count`/`same_idea_count`. Con un conjunto semilla de 20 ideas (en/es), `similar_tombs` encuentra los pares equivalentes entre idiomas; el umbral queda documentado. |
 | H5 | Cuentas | Tumba creada anónimamente sigue en `/me` tras vincular GitHub (camino `linkIdentity`) y tras el camino del ticket. `github_verified` se activa solo si coincide el usuario. Eliminar borra la fila y los archivos de Storage. |
 | H6 | Compartir | La imagen de historia mide 1080×1920 y la de vista previa 1200×630, en ambos idiomas. El enlace compartido muestra la vista previa en un validador de Open Graph. En escritorio sin Web Share se ofrece descarga + copiar enlace. |

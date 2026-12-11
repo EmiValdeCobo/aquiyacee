@@ -5,7 +5,9 @@
 import { z } from "zod";
 import { isValidLiveUrl, isValidRepoUrl, LIVE_URL_MAX } from "./urls.ts";
 
-export const DESIGNS = ["classic", "slab", "obelisk", "pixel"] as const;
+export const DESIGNS = ["arch", "cross", "celtic", "old", "obelisk", "gothic", "slab"] as const;
+export const LEGACY_DESIGNS = ["classic", "pixel"] as const;
+const ALL_DESIGNS = [...DESIGNS, ...LEGACY_DESIGNS] as const;
 export const PALETTES = ["granite", "marble", "sandstone", "slate", "moss", "dusk"] as const;
 export const LOCALES = ["en", "es"] as const;
 export const ENCOURAGEMENTS = ["keep_going", "would_use", "same_idea"] as const;
@@ -80,7 +82,7 @@ export const tombCreateSchema = z
     live_url: optional(
       z.string().trim().max(LIVE_URL_MAX, "validation.too_long").refine(isValidLiveUrl, "validation.live_url"),
     ),
-    design: z.enum(DESIGNS),
+    design: z.enum(ALL_DESIGNS),
     palette: z.enum(PALETTES),
     locale: z.enum(LOCALES),
     death_cause: z.enum(DEATH_CAUSES),

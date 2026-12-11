@@ -12,13 +12,39 @@
     "skip": "Skip to content"
   },
   "Graveyard": {
-    "title": "Here lie the ideas that are waiting for someone.",
-    "lead": "Apps, startups and side projects that stopped shipping. Light a candle for the ones you remember.",
+    "title": "Here lie the projects that didn't make it.",
+    "lead": "Every project had a life. Leave a little light for the ones you remember.",
     "empty": "No graves yet. Be the first to lay a project to rest.",
     "emptyAction": "Bury a project",
-    "list": "Recent graves",
+    "list": "The graveyard",
     "loadError": "The graveyard couldn't load just now. Please try again.",
-    "unavailable": "The graveyard is waiting for its Supabase connection."
+    "unavailable": "The graveyard is waiting for its Supabase connection.",
+    "searchLabel": "Search the graveyard",
+    "searchPlaceholder": "Search a project or @user",
+    "filters": "Filters",
+    "sortLabel": "Sort graves",
+    "sort": {
+      "candles": "Most candles",
+      "flowers": "Most flowers",
+      "recent": "Recently buried",
+      "oldest": "Longest gone"
+    },
+    "viewLabel": "Choose a layout",
+    "view": {
+      "grid": "Grid view",
+      "compact": "Compact view",
+      "list": "List view"
+    },
+    "filterCause": "Cause of death",
+    "allCauses": "Any cause",
+    "filterDesign": "Headstone style",
+    "allDesigns": "Any style",
+    "filterYear": "Burial year",
+    "allYears": "Any year",
+    "showGraves": "{count, plural, one {Show # grave} other {Show # graves}}",
+    "resultCount": "{visible} of {total} graves",
+    "noResults": "No graves match those search terms or filters.",
+    "clearFilters": "Clear search and filters"
   },
   "Bury": {
     "title": "Lay a project to rest",
@@ -105,6 +131,11 @@
   },
   "Tomb": {
     "design": {
+      "arch": "Arch",
+      "cross": "Cross",
+      "celtic": "Celtic cross",
+      "old": "Weathered",
+      "gothic": "Gothic",
       "classic": "Arched",
       "slab": "Slab",
       "obelisk": "Obelisk",
@@ -119,6 +150,8 @@
       "dusk": "Dusk"
     },
     "verified": "verified",
+    "visit": "Visit the grave for {name}",
+    "killedBy": "Killed by",
     "cause": "Cause",
     "offerings": "Messages and offerings",
     "candles": "{count, plural, one {# candle} other {# candles}}",
@@ -150,6 +183,8 @@
     "counts": "{candles, plural, one {# candle} other {# candles}} and {flowers, plural, one {# flower} other {# flowers}}",
     "candle": "Light a candle",
     "flower": "Leave a flower",
+    "candleAccessible": "Light a candle for {name}. {count, plural, one {# candle there} other {# candles there}}",
+    "flowerAccessible": "Leave a flower for {name}. {count, plural, one {# flower there} other {# flowers there}}",
     "candleNoun": "candle",
     "flowerNoun": "flower",
     "working": "One moment…",
