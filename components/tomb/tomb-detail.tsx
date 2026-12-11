@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
 import { commentCreateSchema } from '@/supabase/functions/_shared/schemas.ts';
 import { loadTurnstile, requestTurnstileToken } from '@/lib/turnstile';
+import { ShareTombButton } from './share-tomb-button';
 import {
   PUBLIC_COMMENT_COLUMNS,
   PUBLIC_TOMB_COLUMNS,
@@ -314,6 +315,12 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
         </section>
       )}
       <TombCard tomb={tomb} locale={locale} variant="detail" />
+      <ShareTombButton
+        tombId={tomb.id}
+        slug={tomb.slug}
+        projectName={tomb.project_name}
+        locale={locale}
+      />
       <section className="reaction-panel" id="offerings" aria-labelledby="reaction-heading">
         <h2 id="reaction-heading" className="sr-only">{interactions('heading')}</h2>
         <p aria-live="polite">

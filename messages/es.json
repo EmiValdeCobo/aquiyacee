@@ -105,6 +105,23 @@
     "anonymous": "Visitante anónimo",
     "flagged": "Este mensaje se marcó para revisión"
   },
+  "Share": {
+    "button": "Preparar imagen para historias",
+    "working": "Preparando la imagen para historias…",
+    "shareImage": "Compartir imagen",
+    "shareAccessible": "Compartir la imagen para historias de {name}",
+    "sharing": "Abriendo opciones para compartir…",
+    "shared": "Se compartió la imagen para historias.",
+    "ready": "La imagen está lista. Compártela, descárgala o copia el enlace de la tumba.",
+    "fallbackReady": "La imagen está lista. Descárgala o copia el enlace de la tumba.",
+    "shareFailed": "No pudimos abrir las opciones para compartir. Aún puedes descargar la imagen o copiar el enlace.",
+    "optionsLabel": "Opciones para compartir",
+    "download": "Descargar imagen para historias",
+    "copyLink": "Copiar enlace de la tumba",
+    "copied": "Se copió el enlace de la tumba.",
+    "copyFailed": "No pudimos copiar el enlace. Puedes copiarlo desde el enlace de abajo.",
+    "failed": "No pudimos preparar la imagen para historias. Inténtalo de nuevo."
+  },
   "Me": {
     "title": "Mis tumbas",
     "lead": "Los proyectos a los que diste descanso. Conecta GitHub para conservarlos en otros dispositivos.",

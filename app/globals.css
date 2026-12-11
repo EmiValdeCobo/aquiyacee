@@ -274,6 +274,34 @@ main {
 .panel .btn {
   margin-top: 16px;
 }
+.share-tomb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.share-tomb .btn {
+  min-height: 44px;
+  margin-top: 0;
+}
+.share-tomb-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.share-tomb-url {
+  max-width: min(100%, 40ch);
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.share-tomb-feedback {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
 .empty {
   max-width: var(--page-max);
   margin: 0 auto;

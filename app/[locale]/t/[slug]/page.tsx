@@ -20,12 +20,34 @@ export async function generateMetadata({
   const supabase = await createClient();
   const { data } = await supabase
     .from('tombs')
-    .select('project_name, description')
+    .select('id, project_name, description')
     .eq('slug', slug)
     .maybeSingle();
+
+  let imageUrl: string | undefined;
+  if (data) {
+    try {
+      const { data: card, error } = await supabase.functions.invoke<{ url?: string }>('share-card', {
+        body: { tomb_id: data.id, kind: 'og', locale: locale === 'es' ? 'es' : 'en' },
+      });
+      if (!error && typeof card?.url === 'string') imageUrl = card.url;
+    } catch {
+      // Keep the project page shareable even if image generation is temporarily unavailable.
+    }
+  }
+
+  const image = imageUrl
+    ? { url: imageUrl, width: 1200, height: 630, alt: data?.project_name ?? t('title') }
+    : undefined;
+  const title = data?.project_name ?? t('title');
+  const description = data?.description ?? undefined;
   return {
-    title: data?.project_name ?? t('title'),
-    description: data?.description ?? undefined,
+    title,
+    description,
+    ...(image && {
+      openGraph: { type: 'article', title, description, images: [image] },
+      twitter: { card: 'summary_large_image', title, description, images: [image] },
+    }),
   };
 }
 

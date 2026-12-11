@@ -105,6 +105,23 @@
     "anonymous": "Anonymous visitor",
     "flagged": "This message was flagged for review"
   },
+  "Share": {
+    "button": "Prepare story image",
+    "working": "Preparing the story image…",
+    "shareImage": "Share image",
+    "shareAccessible": "Share the story image for {name}",
+    "sharing": "Opening share options…",
+    "shared": "Story image shared.",
+    "ready": "The story image is ready. Share it, download it, or copy the grave link.",
+    "fallbackReady": "The story image is ready. Download it or copy the grave link.",
+    "shareFailed": "We couldn't open sharing. You can still download the image or copy the link.",
+    "optionsLabel": "Sharing options",
+    "download": "Download story image",
+    "copyLink": "Copy grave link",
+    "copied": "Grave link copied.",
+    "copyFailed": "The link could not be copied. You can copy it from the link below.",
+    "failed": "We couldn't prepare the story image. Please try again."
+  },
   "Me": {
     "title": "My graves",
     "lead": "Projects you laid to rest. Connect GitHub to keep them across devices.",
