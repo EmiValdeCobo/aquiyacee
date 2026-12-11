@@ -45,7 +45,7 @@ El proyecto debe usar de forma real **Database, Auth, Realtime, Storage y Edge F
 
 - **Database**: todas las entidades, RLS en cada tabla, triggers de contadores y de Realtime, pgvector.
 - **Auth**: sesiones anónimas con captcha y GitHub OAuth con vinculación de identidad.
-- **Realtime**: Broadcast desde triggers a los canales privados `graveyard` y `tomb:{id}`.
+- **Realtime**: Broadcast público desde triggers a los temas `graveyard` y `tomb:{id}`, con payload `{id}` solamente.
 - **Storage**: bucket `share-cards` (imágenes para compartir) y `assets` (fuentes).
 - **Edge Functions**: `tomb`, `comment`, `share-card`, `moderation-sweep`.
 
@@ -104,7 +104,10 @@ Mantén `.env.example` con los nombres y sin valores.
 - Toda función `security definer` fija `set search_path = ''` y usa nombres calificados (`public.tombs`).
 - Tras cambiar el esquema, regenera `lib/database.types.ts` y ejecuta `supabase db reset` + pruebas pgTAP.
 - Edge Functions: validan con zod, verifican el JWT, responden errores con `{ code, message }` donde `code` es una clave de i18n, y manejan CORS desde `_shared/cors.ts`.
-- Los payloads de Realtime nunca llevan texto de usuario, solo ids, slug y contadores. El cliente vuelve a pedir la fila.
+- Los payloads de Realtime solo llevan el `id`. Nunca envíes texto de usuario ni contadores por Broadcast: el cliente vuelve a pedir la fila por REST (con RLS) y agrupa los ids cada 300 ms.
+- Las tablas usan privilegios por columna: en el cliente, lista siempre las columnas (`select('id, slug, ...')`); `select('*')` falla.
+- La lógica `security definer` vive en el esquema `private`; en `public` solo hay envoltorios `security invoker`. Toda RPC nueva sigue ese patrón y revoca `execute` de `public`, `anon` y `authenticated` antes de conceder lo justo.
+- Los valores categóricos son enums de Postgres. Para listas en la interfaz usa `Constants.public.Enums` de `lib/database.types.ts`, nunca listas copiadas a mano.
 - Revisa `get_advisors` (security y performance) después de cada migración y no cierres un hito con avisos de seguridad.
 
 ---
@@ -172,7 +175,8 @@ Requisitos verificados por una prueba automatizada (`tests/palettes.test.ts`):
 | `pixel` | Lápida de 8 bits con bordes escalonados | Pixelify Sans |
 
 - Las lápidas son SVG en `components/tomb/`, parametrizados por paleta; no uses imágenes rasterizadas.
-- Cada lápida muestra: nombre, `@usuario` (con marca "verified" solo si `github_verified`), fecha de entierro, insignias "Code on GitHub" / "Live site" si aplican, y contadores.
+- Cada lápida muestra: nombre, `@usuario` (con marca "verified" solo si `github_verified`), fecha de entierro, lo memorable como epitafio (si existe), causa de muerte, insignias "Code on GitHub" / "Live site" si aplican, y contadores.
+- La causa de muerte se presenta con ternura, nunca como culpa: "Ran out of time" / "Se quedó sin tiempo", no "Failed" / "Fracasó". Cada valor de `death_cause` tiene su clave en `messages/en.json` y `messages/es.json`.
 - El resto de la interfaz usa Inter. Carga las fuentes con `next/font`.
 
 ### 5.4 Accesibilidad (WCAG 2.2 AA)
@@ -224,12 +228,13 @@ Se **marca** (`flag`, nunca `hide`) la burla leve hacia un proyecto ("qué idea 
 - El contenido de usuario se le entrega como datos JSON delimitados. Su instrucción le ordena ignorar cualquier instrucción incluida en ese contenido.
 - Toda decisión queda en `moderation_log` con categoría, confianza, motivo y modelo.
 - Una salida que no cumple el esquema se descarta completa; los elementos se reintentan y al tercer fallo pasan a `flagged`.
-- `hide` dispara el evento Realtime `removed` y borra las imágenes de compartir de esa tumba.
+- Se moderan todos los textos libres: `project_name`, `description`, `memorable`, `death_note`, `github_username`, URLs, `display_name` y `body`.
+- `hide` dispara el evento Realtime `tomb_removed` o `comment_removed` y borra las imágenes de compartir de esa tumba.
 
 ### 6.3 Reglas de seguridad de la aplicación
 
 - RLS activo en todas las tablas; `owner_id`, `author_id`, `embedding` y `moderation_*` nunca son legibles por `anon` ni `authenticated`.
-- Límites: 3 tumbas por hora, 10 comentarios cada 10 min y 60 reacciones por hora por actor; 1 vela y 1 flor por tumba por día.
+- Límites (aplicados también por la base de datos): 3 tumbas por hora, 10 comentarios cada 10 min y 100 reacciones por día por actor; 1 vela y 1 flor por tumba por día.
 - `repo_url` solo `https://github.com/<owner>/<repo>`; `live_url` solo `https`, sin credenciales, IP ni `localhost`. Todos los enlaces externos con `rel="nofollow ugc noopener noreferrer"` y `target="_blank"`.
 - Nunca renderices HTML de usuarios (`dangerouslySetInnerHTML` prohibido para contenido de usuario).
 - Cabeceras de seguridad en `next.config`: CSP, `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`.
