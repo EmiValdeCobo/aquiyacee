@@ -463,6 +463,11 @@ main {
   justify-items: start;
   gap: 14px;
 }
+.my-account-signout {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 18px;
+}
 .my-tombs-list h2 {
   font: 400 var(--t-lg) / 1.2 var(--f-engrave);
 }

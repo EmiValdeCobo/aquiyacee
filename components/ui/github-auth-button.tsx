@@ -77,7 +77,7 @@ export function GitHubAuthButton() {
         const { data: ticket, error: ticketError } = await supabase.rpc('create_claim_ticket');
         if (ticketError || !ticket) throw ticketError ?? new Error('claim_ticket_unavailable');
         window.sessionStorage.setItem(CLAIM_TICKET_KEY, ticket);
-        const { error: signOutError } = await supabase.auth.signOut();
+        const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
         if (signOutError) throw signOutError;
       }
 
@@ -98,6 +98,42 @@ export function GitHubAuthButton() {
         {busy ? t('working') : t('signIn')}
       </button>
       <p className="reaction-message" role="status">{message}</p>
+    </div>
+  );
+}
+
+/** End only this browser's GitHub session. */
+export function GitHubSignOutButton() {
+  const t = useTranslations('Auth');
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function signOut() {
+    if (busy) return;
+    setBusy(true);
+    setMessage('');
+
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      window.sessionStorage.removeItem(CLAIM_TICKET_KEY);
+      // Supabase clears the local session before attempting remote token revocation.
+      // Refresh even if that best-effort request returns an error.
+      router.refresh();
+      if (error) return;
+    } catch {
+      setMessage(t('signOutFailed'));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="my-account-signout">
+      <button type="button" className="btn" onClick={() => void signOut()} disabled={busy}>
+        {busy ? t('signingOut') : t('signOut')}
+      </button>
+      {message && <p className="reaction-message" role="status">{message}</p>}
     </div>
   );
 }
