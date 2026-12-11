@@ -45,7 +45,7 @@ El proyecto debe usar de forma real **Database, Auth, Realtime, Storage y Edge F
 
 - **Database**: todas las entidades, RLS en cada tabla, triggers de contadores y de Realtime, pgvector.
 - **Auth**: sesiones anónimas con captcha y GitHub OAuth con vinculación de identidad.
-- **Realtime**: Broadcast público desde triggers a los temas `graveyard` y `tomb:{id}`, con payload `{id}` solamente.
+- **Realtime**: los triggers de base de datos envían Broadcast privado a `graveyard` y `tomb:{id}`, con payload `{id}` solamente y sin permisos de envío desde clientes. Excepción H10: Presence/Broadcast efímero en el canal privado fijo `garden:1` para el estado tipado y permitido de avatares; solo pueden unirse usuarios autenticados no anónimos. No se guardan posiciones en la base de datos.
 - **Storage**: bucket `share-cards` (imágenes para compartir) y `assets` (fuentes).
 - **Edge Functions**: `tomb`, `comment`, `share-card`, `moderation-sweep`.
 
@@ -57,11 +57,13 @@ No reemplaces ninguna de estas piezas por una alternativa (otra base de datos, o
 app/
   [locale]/
     page.tsx               # cementerio
+    garden/page.tsx        # mapa conmemorativo 2.5D; requiere cuenta GitHub no anónima
     bury/page.tsx          # crear tumba
     t/[slug]/page.tsx      # detalle de tumba
     me/page.tsx            # mis tumbas (requiere GitHub)
   auth/callback/route.ts
 components/
+  garden/                  # escena isométrica SVG/CSS, lápidas y avatares efímeros
   tomb/                    # lápidas, paletas, contadores
   ui/
 i18n/routing.ts, i18n/request.ts
@@ -104,7 +106,7 @@ Mantén `.env.example` con los nombres y sin valores.
 - Toda función `security definer` fija `set search_path = ''` y usa nombres calificados (`public.tombs`).
 - Tras cambiar el esquema, regenera `lib/database.types.ts` y ejecuta `supabase db reset` + pruebas pgTAP.
 - Edge Functions: validan con zod, verifican el JWT, responden errores con `{ code, message }` donde `code` es una clave de i18n, y manejan CORS desde `_shared/cors.ts`.
-- Los payloads de Realtime solo llevan el `id`. Nunca envíes texto de usuario ni contadores por Broadcast: el cliente vuelve a pedir la fila por REST (con RLS) y agrupa los ids cada 300 ms.
+- Los Broadcast originados por triggers de base de datos solo llevan `{id}`; nunca envíes texto de usuario ni contadores: el cliente vuelve a pedir la fila por REST (con RLS) y agrupa los ids cada 300 ms. Única excepción: el canal privado `garden:1` puede usar Presence/Broadcast para posición discreta (`x`, `z`), dirección (`heading`) y gesto de una enumeración cerrada (`emote`). Autoriza `select` e `insert` en `realtime.messages` solo cuando el JWT confirma `is_anonymous = false`. No incluyas texto, UUID de usuario, nombre, correo, identificador de GitHub ni datos de perfil; valida el esquema y los rangos al recibir cada evento. El estado es efímero, no se persiste en PostgreSQL y se elimina al desconectarse.
 - Las tablas usan privilegios por columna: en el cliente, lista siempre las columnas (`select('id, slug, ...')`); `select('*')` falla.
 - La lógica `security definer` vive en el esquema `private`; en `public` solo hay envoltorios `security invoker`. Toda RPC nueva sigue ese patrón y revoca `execute` de `public`, `anon` y `authenticated` antes de conceder lo justo.
 - Los valores categóricos son enums de Postgres. Para listas en la interfaz usa `Constants.public.Enums` de `lib/database.types.ts`, nunca listas copiadas a mano.
@@ -234,6 +236,7 @@ Se **marca** (`flag`, nunca `hide`) la burla leve hacia un proyecto ("qué idea 
 ### 6.3 Reglas de seguridad de la aplicación
 
 - RLS activo en todas las tablas; `owner_id`, `author_id`, `embedding` y `moderation_*` nunca son legibles por `anon` ni `authenticated`.
+- La ruta `/garden`, su lectura de parcelas y todas las interacciones con velas, flores o comentarios requieren una cuenta de GitHub vinculada (`is_anonymous = false`) en el mapa y en las superficies 2D existentes (feed y detalle). No basta comprobar el rol `authenticated`, ya que las sesiones anónimas también lo usan. Aplica la comprobación a los botones/formularios y refuérzala en servidor, canales Realtime privados, RPC `react` y Edge Function `comment`. La creación de tumbas sigue permitiendo sesiones anónimas; las lecturas públicas del cementerio permanecen según sus políticas existentes.
 - Límites (aplicados también por la base de datos): 3 tumbas por hora, 10 comentarios cada 10 min y 100 reacciones por día por actor; 1 vela y 1 flor por tumba por día.
 - `repo_url` solo `https://github.com/<owner>/<repo>`; `live_url` solo `https`, sin credenciales, IP ni `localhost`. Todos los enlaces externos con `rel="nofollow ugc noopener noreferrer"` y `target="_blank"`.
 - Nunca renderices HTML de usuarios (`dangerouslySetInnerHTML` prohibido para contenido de usuario).

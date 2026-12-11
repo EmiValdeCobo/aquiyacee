@@ -50,7 +50,7 @@ export function GitHubAccountSync() {
   return message ? <p className="reaction-message" role="status">{message}</p> : null;
 }
 
-export function GitHubAuthButton() {
+export function GitHubAuthButton({ nextPath = '/me' }: { nextPath?: string }) {
   const t = useTranslations('Auth');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -60,7 +60,10 @@ export function GitHubAuthButton() {
     setBusy(true);
     setMessage('');
     const supabase = createClient();
-    const redirectTo = `${window.location.origin}/auth/callback?next=%2Fme`;
+    const safeNextPath = nextPath.startsWith('/') && !nextPath.startsWith('//') && !nextPath.startsWith('/\\')
+      ? nextPath
+      : '/me';
+    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNextPath)}`;
 
     try {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();

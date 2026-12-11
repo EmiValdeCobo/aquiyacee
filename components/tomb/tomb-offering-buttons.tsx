@@ -1,11 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { PublicTomb } from '@/lib/supabase/queries';
+import { GitHubAuthButton } from '@/components/ui/github-auth-button';
 import { createClient } from '@/lib/supabase/client';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
-import { loadTurnstile, requestTurnstileToken } from '@/lib/turnstile';
 
 type Kind = 'candle' | 'flower';
 
@@ -34,7 +34,6 @@ function OfferingIcon({ kind }: { kind: Kind }) {
 export function TombOfferingButtons({ tomb }: { tomb: PublicTomb }) {
   const locale = useLocale();
   const t = useTranslations('Interactions');
-  const captchaContainer = useRef<HTMLDivElement>(null);
   const [serverCounts, setServerCounts] = useState<{
     baseCandle: number;
     baseFlower: number;
@@ -44,6 +43,8 @@ export function TombOfferingButtons({ tomb }: { tomb: PublicTomb }) {
   const [busy, setBusy] = useState<Kind | null>(null);
   const [lit, setLit] = useState<Kind | null>(null);
   const [message, setMessage] = useState('');
+  const [needsAuth, setNeedsAuth] = useState(false);
+  const [authNextPath, setAuthNextPath] = useState('/me');
 
   const counts = serverCounts &&
     serverCounts.baseCandle === tomb.candle_count &&
@@ -65,16 +66,11 @@ export function TombOfferingButtons({ tomb }: { tomb: PublicTomb }) {
       const supabase = createClient();
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
-      if (!sessionData.session) {
-        const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-        if (!siteKey || !captchaContainer.current) {
-          setMessage(t('captchaUnavailable'));
-          return;
-        }
-        await loadTurnstile();
-        const captchaToken = await requestTurnstileToken(captchaContainer.current, siteKey);
-        const { error } = await supabase.auth.signInAnonymously({ options: { captchaToken } });
-        if (error) throw error;
+      if (!sessionData.session || sessionData.session.user.is_anonymous) {
+        setNeedsAuth(true);
+        setAuthNextPath(`${window.location.pathname}${window.location.search}`);
+        setMessage(t('signInRequired'));
+        return;
       }
 
       const { data, error } = await supabase.rpc('react', {
@@ -98,7 +94,13 @@ export function TombOfferingButtons({ tomb }: { tomb: PublicTomb }) {
       });
       if (result.inserted) setLit(kind);
       else setMessage(t('alreadyReacted', { kind: t(kind === 'candle' ? 'candleNoun' : 'flowerNoun') }));
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && /auth_required|permanent_session_required/.test(error.message)) {
+        setNeedsAuth(true);
+        setAuthNextPath(`${window.location.pathname}${window.location.search}`);
+        setMessage(t('signInRequired'));
+        return;
+      }
       setMessage(t('reactionFailed'));
     } finally {
       setBusy(null);
@@ -124,7 +126,7 @@ export function TombOfferingButtons({ tomb }: { tomb: PublicTomb }) {
         ))}
       </div>
       <p className="offering-message" role="status" aria-live="polite">{message}</p>
-      <div ref={captchaContainer} className="captcha-widget" />
+      {needsAuth && <GitHubAuthButton nextPath={authNextPath} />}
     </div>
   );
 }

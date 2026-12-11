@@ -15,12 +15,14 @@
 | Área | Incluye |
 |---|---|
 | Tumbas | Crear tumba sin cuenta: nombre, usuario de GitHub, descripción breve, causa de muerte (obligatoria, con nota opcional), lo memorable del proyecto (opcional), URL de repositorio (opcional), URL hosteada (opcional), siete diseños de lápida y paleta. El cementerio permite buscar por proyecto o usuario, filtrar por causa, diseño y año de entierro, ordenar por ofrendas o fecha, y cambiar entre cuadrícula, cuadrícula compacta y lista. Insignias "Código en GitHub" y "Sitio en vivo". Listado y detalle en tiempo real. |
-| Interacciones | Velas y flores con contadores públicos. Comentarios de aliento con marca opcional ("Esta idea merece continuar", "Yo la usaría", "Yo también tuve esta idea"). Contador de ideas similares con enlaces a las tumbas parecidas. |
+| Interacciones | Velas y flores con contadores públicos. Comentarios de aliento con marca opcional ("Esta idea merece continuar", "Yo la usaría", "Yo también tuve esta idea"). Contador de ideas similares con enlaces a las tumbas parecidas. El acceso inicial con sesión anónima queda supersedido por la regla de H10 para publicar reacciones y comentarios. |
 | Compartir | Imagen vertical para historias (1080×1920), imagen de vista previa para redes (1200×630) y texto de publicación editable, listo para copiar. Web Share API con alternativa de descarga y copia de enlace. |
-| Cuentas | Sesión anónima invisible para interactuar. Inicio de sesión opcional con GitHub para ver "Mis tumbas" con sus reacciones recibidas y conservarlas entre dispositivos. |
+| Cuentas | Sesión anónima invisible para crear tumbas. Inicio de sesión opcional con GitHub para ver "Mis tumbas" con sus reacciones recibidas y conservarlas entre dispositivos. H10 hace obligatoria una cuenta GitHub vinculada para cualquier reacción o comentario. |
 | Cementerios públicos | Perfiles por nombre de GitHub verificado que reúnen las tumbas públicas atribuidas a ese nombre. Solo se consultan tumbas con `github_verified = true` mediante las columnas públicas permitidas por RLS. |
 | Moderación | Agente ADK que cada 20 minutos revisa contenido nuevo y lo aprueba, marca u oculta. Filtro sincrónico mínimo al publicar. |
 | Idiomas | Inglés por defecto, español opcional, con selector persistente. |
+
+**Cambio de acceso en H10:** H10 reemplaza el comportamiento original del MVP que permitía interacciones con sesiones anónimas. Crear una tumba sigue permitiendo sesión anónima; publicar velas, flores o comentarios requiere una cuenta GitHub no anónima en el mapa y en todas las superficies 2D existentes. La lectura pública de tumbas y comentarios no cambia.
 
 ### Fuera del MVP (no construir)
 
@@ -31,12 +33,12 @@ Seguidores, notificaciones, edición de tumbas, imágenes subidas por usuarios, 
 | Decisión | Motivo |
 |---|---|
 | Next.js (App Router) + TypeScript estricto, desplegado en Vercel. | Encaja con `@supabase/ssr` y con el rol pedido; Vercel es el despliegue nativo de Next.js. |
-| "Sin cuenta" se implementa con **sesiones anónimas de Supabase Auth** protegidas con Cloudflare Turnstile. | Da un `auth.uid()` por visitante para RLS y límites anti-spam, sin pedir datos, y permite convertir la sesión en cuenta sin perder tumbas. |
+| La creación de tumbas "sin cuenta" se implementa con **sesiones anónimas de Supabase Auth** protegidas con Cloudflare Turnstile. | Da un `auth.uid()` por visitante para RLS y límites anti-spam, sin pedir datos, y permite convertir la sesión en cuenta sin perder tumbas. H10 mantiene este flujo de creación, pero requiere GitHub para todas las interacciones. |
 | El inicio de sesión es solo con **GitHub OAuth**. | El público son desarrolladores y evita guardar contraseñas. |
 | Se agrega un campo **descripción** (máx. 500 caracteres) a la tumba. | El enunciado pide moderar descripciones y sin ella no se puede calcular la similitud de ideas. |
 | **Causa de muerte** obligatoria como lista cerrada + nota libre opcional; **lo memorable** opcional. | Pedido del dueño del producto. La lista cerrada mantiene el dato conciso y traducible; lo memorable es opcional para no frenar la creación. |
 | "Sus reacciones" en "Mis tumbas" = reacciones **recibidas** por las tumbas del usuario. | Es lo que motiva a retomar un proyecto. |
-| Una vela y una flor por visitante, por tumba y por día. | Mantiene los contadores significativos y limita el spam. |
+| Una vela y una flor por actor autenticado, por tumba y por día. | Mantiene los contadores significativos y limita el spam. Tras H10, el actor debe ser una cuenta GitHub no anónima. |
 | La similitud de ideas usa **embeddings multilingües (Gemini) + pgvector**. | Detecta "recipe app" ≈ "app de recetas" entre idiomas; la similitud de texto no lo hace. |
 | El usuario de GitHub escrito por el creador se muestra como texto no verificado, salvo que el creador inicie sesión con esa misma cuenta de GitHub. | Evita suplantaciones sin consultar ni guardar datos de perfil de GitHub. |
 | Los cementerios públicos agrupan únicamente tumbas con `github_verified = true`; la marca se establece al crear la tumba con una identidad GitHub coincidente y se recalcula al sincronizar una cuenta. | Evita enlazar nombres escritos por terceros sin agregar tablas ni consultar la API de GitHub. La verificación es la registrada en cada tumba y no representa una consulta en vivo a GitHub. |
@@ -50,7 +52,7 @@ Seguidores, notificaciones, edición de tumbas, imágenes subidas por usuarios, 
 ```
 Navegador (Next.js)
   ├── lecturas ─────────────► Supabase Database (PostgREST, RLS)
-  ├── realtime ─────────────► Supabase Realtime (Broadcast público, solo ids)
+  ├── realtime ─────────────► Supabase Realtime (Broadcast privado de DB, solo ids)
   ├── sesión ───────────────► Supabase Auth (anónima + GitHub)
   ├── velas/flores ─────────► RPC react() (SECURITY DEFINER)
   └── crear/comentar/compartir/eliminar ─► Supabase Edge Functions
@@ -65,7 +67,7 @@ Supabase Cron (cada 20 min) ─► Edge Function moderation-sweep ─► Agente 
 |---|---|
 | **Database** | Tumbas, comentarios, reacciones, registro de moderación, tickets de reclamo, pgvector para similitud, RLS en todas las tablas, triggers de contadores y de Realtime. |
 | **Auth** | Sesiones anónimas con captcha, GitHub OAuth, vinculación de identidad anónima → GitHub, `auth.uid()` en todas las políticas. |
-| **Realtime** | Broadcast desde la base de datos (triggers) a los canales `graveyard` y `tomb:{id}`: tumbas nuevas, contadores, comentarios nuevos y retiradas por moderación. |
+| **Realtime** | Broadcast privado desde triggers de base de datos a `graveyard` y `tomb:{id}`, con payload `{id}`. Desde H10, el canal privado `garden:1` lleva únicamente estado efímero y permitido de avatares de cuentas no anónimas. |
 | **Storage** | Bucket `share-cards` con las imágenes de historia y vista previa; bucket `assets` con las fuentes que usa el generador. |
 | **Edge Functions** | `tomb`, `comment`, `share-card`, `moderation-sweep`. Validación, límites, embeddings, generación de imágenes y el agente de moderación. |
 | **Cron** (pg_cron + pg_net) | Dispara `moderation-sweep` cada 20 minutos y la limpieza diaria de usuarios anónimos sin contenido. |
@@ -150,7 +152,7 @@ Se revoca `select` sobre las tablas a `anon` y `authenticated` y se concede solo
 |---|---|---|---|---|
 | `tombs` | `anon`, `authenticated`: `moderation_status <> 'hidden'` | ninguno (Edge Function `tomb`) | ninguno | ninguno (Edge Function `tomb`) |
 | `comments` | `moderation_status <> 'hidden'` y tumba visible | ninguno (Edge Function `comment`) | ninguno | ninguno |
-| `reactions` | `authenticated`: `actor_id = auth.uid()` | ninguno (RPC `react`) | ninguno | ninguno |
+| `reactions` | cuentas `authenticated` no anónimas: `actor_id = auth.uid()` | ninguno (RPC `react`) | ninguno | ninguno |
 | `moderation_log`, `claim_tickets` | denegado (política `using (false)`) | denegado | denegado | denegado |
 | `storage.objects` (`share-cards`, `assets`) | buckets públicos por URL; sin listado | ninguno (service role) | ninguno | ninguno |
 
@@ -164,7 +166,7 @@ La lógica privilegiada (`security definer`) vive en el esquema `private`, que l
 
 | Función | Quién | Qué hace |
 |---|---|---|
-| `react(p_tomb_id, p_kind)` | `authenticated` | Verifica que la tumba sea visible, aplica máximo 100 reacciones por actor y día, inserta con `on conflict do nothing` y devuelve `{inserted, candle_count, flower_count}`. |
+| `react(p_tomb_id, p_kind)` | Cuenta `authenticated` no anónima | Verifica que la tumba sea visible, rechaza sesiones anónimas, aplica máximo 100 reacciones por actor y día, inserta con `on conflict do nothing` y devuelve `{inserted, candle_count, flower_count}`. |
 | `similar_tombs(p_tomb_id, p_limit default 3)` | `anon`, `authenticated` | Devuelve `{similar_count, tombs[]}`: tumbas visibles con distancia coseno ≤ 0.18 (similitud ≥ 0.82, umbral calibrado en el hito 4) más las marcas "same idea". `null` si la tumba está oculta. |
 | `my_tombs()` | `authenticated` no anónimo | Tumbas del usuario, incluidas las ocultas (con aviso), con contadores y número de comentarios visibles. |
 | `sync_github_verification()` | `authenticated` no anónimo | Recalcula `github_verified` tras `linkIdentity`. |
@@ -179,7 +181,7 @@ Todas fijan `search_path = ''`. Los errores usan como mensaje una clave de i18n 
 
 - Valores seguros y límites al insertar: 3 tumbas por hora por dueño y 10 comentarios cada 10 minutos por autor.
 - Contadores: `reactions` → `candle_count`/`flower_count`; `comments` → `revival_count`/`same_idea_count` (se descuentan si el comentario se oculta).
-- Realtime: Broadcast **público** con payload mínimo `{id}`. `tombs` emite `tomb_created`, `tomb_updated` (contadores o estado) y `tomb_removed` al tema `graveyard`; `comments` emite `comment_created`, `comment_updated` y `comment_removed` a `tomb:{tomb_id}`. Los canales privados exigen sesión, y no queremos crear un usuario por cada lector; como el payload solo lleva el `id` y el cliente vuelve a pedir la fila con RLS, un mensaje falso enviado por otro cliente no puede mostrar contenido.
+- Realtime: Broadcast **privado** desde triggers con payload mínimo `{id}`. `tombs` emite `tomb_created`, `tomb_updated` (contadores o estado) y `tomb_removed` al tema `graveyard`; `comments` emite `comment_created`, `comment_updated` y `comment_removed` a `tomb:{tomb_id}`. El cliente vuelve a pedir la fila con RLS. El canal H10 `garden:1` es una excepción separada para estado efímero de avatares; no cambia ni amplía los eventos de base de datos.
 
 ### 3.8 Tareas programadas y Storage
 
@@ -209,10 +211,10 @@ Errores visibles y traducidos: validación, límite alcanzado, contenido rechaza
 
 ### 4.2 Interactuar
 
-- **Vela / flor**: asegura sesión anónima → `rpc('react')` con actualización optimista → si `inserted = false`, revierte y muestra "You already lit a candle here today".
-- **Comentario**: asegura sesión → Edge Function `comment` (zod, ≤ 10 comentarios / 10 min por actor, filtro previo, máx. 1 enlace) → inserta `pending` → Broadcast a `tomb:{id}`.
+- **Vela / flor**: los botones del mapa y de las superficies 2D requieren una cuenta GitHub no anónima; una sesión anónima recibe el flujo de inicio de sesión. `rpc('react')` vuelve a verificarlo, aplica actualización optimista y, si `inserted = false`, revierte y muestra "You already lit a candle here today".
+- **Comentario**: los formularios del mapa y de las superficies 2D requieren una cuenta GitHub no anónima. La Edge Function `comment` vuelve a verificarla, valida con zod, aplica ≤ 10 comentarios / 10 min por actor, filtro previo y máx. 1 enlace; inserta `pending` y emite solo el id a `tomb:{id}`. La lectura de tumbas y comentarios sigue siendo pública según RLS.
 - **Ideas similares**: el detalle de la tumba llama a `similar_tombs` y muestra "N people had a similar idea" (tumbas similares + marcas "same idea") con enlaces a hasta 3 tumbas y la frase "Maybe it's time to bring it back."
-- **Realtime**: el listado se suscribe al canal público `graveyard`; el detalle, además, a `tomb:{id}`. Los ids recibidos se agrupan (300 ms) y se piden por REST.
+- **Realtime**: el listado se suscribe al canal privado `graveyard`; el detalle, además, a `tomb:{id}`. Sus políticas permiten recibir los eventos públicos de lectura, pero solo el servidor puede emitirlos. Los ids recibidos se agrupan (300 ms) y se piden por REST.
 
 ### 4.3 Iniciar sesión
 
@@ -306,7 +308,7 @@ Cada hito termina con `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build` 
 | H1 | Base de datos | Migraciones de las secciones 3.1 a 3.7 aplican desde cero con `supabase db reset`. Pruebas pgTAP: `anon` no lee filas `hidden`; no lee `owner_id`, `author_id` ni `embedding`; no inserta en ninguna tabla; `react` respeta el límite diario. `get_advisors` (security) sin avisos. |
 | H2 | Crear tumba | Un visitante sin cuenta crea una tumba en ≤ 3 pasos. Los 7 diseños × 6 paletas se ven y pasan la prueba de contraste. Datos inválidos muestran error traducido. La cuarta tumba en una hora es rechazada. |
 | H3 | Cementerio en tiempo real | Con dos navegadores abiertos, una tumba creada en uno aparece en el otro en < 3 s sin recargar. La búsqueda, los filtros y las tres vistas funcionan sobre el listado; la vista elegida se recuerda. Una tumba ocultada por moderación desaparece en vivo. Prueba automatizada: un mensaje Broadcast falso con un `id` inexistente no muestra nada. Al conectarse el primer cliente se comprueba que `realtime.messages` recibe los mensajes de los triggers. |
-| H4 | Interacciones | Vela y flor actualizan contadores en vivo en otro navegador; la segunda vela del mismo día se rechaza con mensaje. Comentarios con marca incrementan `revival_count`/`same_idea_count`. Con un conjunto semilla de 20 ideas (en/es), `similar_tombs` encuentra los pares equivalentes entre idiomas; el umbral queda documentado. |
+| H4 | Interacciones | El MVP original validó los contadores en vivo, la segunda vela diaria y los comentarios usando sesiones anónimas. Tras H10, esas mismas acciones requieren una cuenta GitHub no anónima; RPC `react` y Edge Function `comment` rechazan sesiones anónimas. Comentarios con marca incrementan `revival_count`/`same_idea_count`. Con un conjunto semilla de 20 ideas (en/es), `similar_tombs` encuentra los pares equivalentes entre idiomas; el umbral queda documentado. La lectura pública no requiere cuenta. |
 | H5 | Cuentas | Tumba creada anónimamente sigue en `/me` tras vincular GitHub (camino `linkIdentity`) y tras el camino del ticket. `github_verified` se activa solo si coincide el usuario. Eliminar borra la fila y los archivos de Storage. |
 | H6 | Compartir | La imagen de historia mide 1080×1920 y la de vista previa 1200×630, en ambos idiomas. El enlace compartido muestra la vista previa en un validador de Open Graph. En escritorio sin Web Share se ofrece descarga + copiar enlace. |
 | H7 | Moderación | El cron aparece en `cron.job` y se ejecuta cada 20 min. Con un conjunto de prueba (odio, spam, doxxing, burla leve, aliento normal en en/es) las decisiones coinciden con lo esperado en ≥ 90 %; todo queda en `moderation_log`. Lo oculto desaparece en vivo de otros navegadores. Una llamada sin `x-cron-secret` recibe 401. |
@@ -321,7 +323,7 @@ Cada hito termina con `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build` 
 |---|---|---|
 | Contenido de odio, acoso o dañino | Daña a personas y al tono de la comunidad | Filtro sincrónico + agente cada 20 min + revisión humana de lo marcado. Payloads de Realtime sin texto. Política de contenido publicada. |
 | Ventana de 20 min con contenido sin revisar | Exposición temporal | Filtro sincrónico; `hide` se propaga en vivo; los enlaces llevan `rel="nofollow ugc noopener noreferrer"`. |
-| Spam de velas y flores | Contadores sin sentido | Única por día en BD, máximo 100 por actor y día en `react`, captcha en el alta anónima y límite de altas anónimas por IP de Supabase Auth. |
+| Spam de velas y flores | Contadores sin sentido | Cuenta GitHub no anónima para interactuar, una reacción de cada tipo por tumba y día en BD y máximo 100 por actor y día en `react`. El captcha y el límite de altas anónimas protegen la creación de tumbas. |
 | Spam de tumbas y comentarios | Ruido y enlaces maliciosos | Límites por actor en Edge Functions, máximo 1 enlace por comentario, `live_url` solo `https` sin IP ni credenciales, categoría `spam` en el agente. |
 | Suplantación de usuarios de GitHub | Atribuir un proyecto a otra persona | Usuario mostrado como no verificado salvo coincidencia con la identidad GitHub del dueño; categoría `impersonation`. |
 | Privacidad de datos de GitHub | Guardar más de lo necesario | Solo se guarda el `user_name` escrito o vinculado; no se consulta la API de GitHub, ni avatares, ni correos. `owner_id`/`author_id` no expuestos. Eliminación de tumba por el dueño. |
@@ -329,3 +331,46 @@ Cada hito termina con `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build` 
 | Prompt injection al moderador | El contenido manipula la decisión | Datos delimitados, salida con esquema estricto, agente sin herramientas, umbrales aplicados por código. |
 | Costo de Gemini | Gasto imprevisto | Lotes de 25, modelo Flash, embeddings solo al crear; límite de gasto en Google Cloud. |
 | Fuga de secretos | Compromiso total | Clave secreta y `GEMINI_API_KEY` solo como secretos de Edge Functions; comprobación del bundle en H8. |
+
+---
+
+## 8. Hito posterior al MVP: mapa conmemorativo isométrico
+
+Este hito amplía el producto después de H9; no reemplaza el cementerio público en cuadrícula, lista y detalle, ni su lectura pública. Reutiliza las tumbas existentes como fuente de verdad. H10 sustituye la interacción anónima del MVP en todo el producto: los botones y formularios de reacciones y comentarios del mapa y de las superficies 2D requieren una cuenta de GitHub vinculada no anónima. La creación de tumbas sigue admitiendo sesiones anónimas.
+
+### 8.1 Experiencia y renderizado
+
+- Ruta localizada `/garden` y `/es/garden`. Una página de servidor comprueba las claims con `supabase.auth.getClaims()` y rechaza sesiones ausentes o anónimas antes de entregar el mapa.
+- Escena isométrica ligera de 2.5D con SVG y CSS, con marcadores geométricos de estilo pixel art y cámara/pan isométrico. Evitar una dependencia WebGL para mantener la carga y compatibilidad móviles. Reutiliza `design`, `palette`, nombre y contadores de cada tumba existente; no crea una segunda entidad conmemorativa.
+- El mapa permite recorrer las parcelas con teclado, puntero y controles táctiles. Acercarse o seleccionar una lápida abre un panel accesible con los datos de la tumba y sus acciones. El terreno y los adornos ambientales son elementos estáticos; no se añade física de colisión ni una simulación autoritativa.
+- Mostrar avatares genéricos y gestos de una lista permitida. No hay chat libre, nombres reales, fotos de perfil ni datos del perfil de GitHub en el mundo.
+
+### 8.2 Parcelas y tumbas existentes
+
+- `tombs` sigue siendo la fuente de verdad para nombre, diseño, paleta, dedicatoria, causa, fecha y ofrendas.
+- Agregar `graveyard_plots` con una relación uno a uno por tumba y columnas `tomb_id`, `slot_index`, `plot_x`, `plot_z` y `rotation`. Una migración asigna parcelas a las tumbas existentes en orden determinista y conserva su posición; la creación de tumbas nuevas reserva la siguiente parcela libre de forma atómica. Una tumba moderada como `hidden` deja de mostrarse, pero su parcela no se reasigna a otra tumba.
+- La tabla activa RLS en la misma migración, no permite escrituras directas del cliente y solo deja leer ubicaciones a cuentas no anónimas para tumbas visibles. Las consultas usan columnas explícitas.
+
+### 8.3 Acceso y tiempo real
+
+- El proveedor sigue siendo Supabase Auth con GitHub OAuth. Comprobar `is_anonymous = false` en la ruta de servidor y, como defensa en profundidad, en RLS, RPC `react` y Edge Function `comment`. El rol Supabase `authenticated` por sí solo no basta, porque también lo usan las sesiones anónimas.
+- Velas y flores reutilizan `reactions` y `react`; las notas reutilizan `comments` y la Edge Function `comment`, con sus límites y moderación. No se introduce un sistema de mensajes paralelo. En el mapa no se anuncia ni se difunde texto de usuario por Realtime.
+- Supabase Realtime transporta los estados efímeros por WebSocket en el canal privado inicial `garden:1`, con políticas RLS en `realtime.messages` que exijan una cuenta no anónima. Presence registra quién está conectado; Broadcast envía posición discreta (`x`, `z`), dirección (`heading`) y gesto permitido (`emote`) a una frecuencia limitada (objetivo inicial: 5–10 actualizaciones por segundo, sujeto a prueba de carga). La interfaz interpola el movimiento entre actualizaciones.
+- Las posiciones no se escriben en PostgreSQL y desaparecen al salir. Los eventos actuales de base de datos para tumbas y comentarios conservan su payload `{id}`; el cliente vuelve a leer el registro bajo RLS. No se exponen UUID de usuario ni identificadores de GitHub en los mensajes de movimiento.
+- `agent.md` permite expresamente esta excepción acotada para mensajes de avatar tipados, pequeños, temporales y privados; la regla de payload `{id}` se mantiene para los Broadcast originados en triggers de base de datos.
+
+### 8.4 Rendimiento, moderación y accesibilidad
+
+- Reutilizar símbolos SVG y clases CSS para vegetación, parcelas y lápidas. Mantener la escena ligera, moverla con transformaciones CSS y renderizar solo los marcadores visibles en el área actual; evitar filtros y efectos de gran costo en dispositivos móviles.
+- La primera versión pagina la lectura de tumbas en el servidor y recorta los marcadores por viewport en el cliente. Si el volumen supera lo razonable para descargar el catálogo completo, cambiar a consultas espaciales por área. Limitar movimiento a un máximo de 9 actualizaciones por segundo, mantener pequeños los mensajes, limpiar canales al desmontar el mapa y manejar reconexiones con Presence sin guardar ubicaciones. Medir consumo y fluidez con el volumen de usuarios objetivo antes de fijar límites de sala.
+- Mantener las reglas de tono de `agent.md`: sin iconografía religiosa ni motivos macabros. Los gestos son una enumeración cerrada; no se admiten texto, enlaces, imágenes subidas ni acciones que bloqueen o acosen a otros visitantes. Las notas conservan la moderación existente y la visibilidad de `flagged`/`hidden` definida en la sección 5.
+- Toda acción de mapa funciona con teclado y táctil; incluir alternativa HTML accesible para localizar y abrir tumbas, foco visible, objetivos táctiles amplios y soporte para `prefers-reduced-motion`. Si la escena interactiva no se puede iniciar, ofrecer esa alternativa en vez de bloquear el acceso al contenido.
+
+### 8.5 Criterios de aceptación de H10
+
+1. Todas las tumbas visibles que ya estaban en la base aparecen una sola vez y conservan la misma parcela al recargar; una tumba nueva recibe una parcela libre sin mover las anteriores.
+2. Una cuenta de GitHub puede entrar al mapa. Una sesión anónima o visitante sin sesión no puede leer `graveyard_plots`, unirse a canales privados, ni reaccionar o publicar notas desde el mapa, el feed o el detalle, incluso llamando directamente a RPC/Edge Functions. La lectura pública permanece y la creación anónima de tumbas sigue disponible.
+3. Dos cuentas en navegadores distintos se ven en la misma área, observan gestos permitidos en tiempo real y dejan de ver el avatar al desconectarse. El tráfico de posición no crea ni actualiza filas persistentes.
+4. Las velas, flores y notas mantienen los límites, la visibilidad y el flujo de moderación existentes. Ningún canal de avatares contiene texto libre, UUID, correo, nombre real ni perfil de GitHub.
+5. El mapa funciona en móvil y escritorio, las lápidas se pueden recorrer y activar con teclado, la lista alternativa es accesible, el movimiento reducido se respeta y la interfaz degrada correctamente si falla la escena interactiva.
+6. En el dispositivo móvil de referencia, la escena mantiene al menos 30 FPS; en escritorio, al menos 60 FPS con la cantidad objetivo de parcelas y visitantes definida para la prueba de carga.

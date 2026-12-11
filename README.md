@@ -3,7 +3,7 @@
 > *Here lie the ideas that are waiting for someone.*
 > *Aquí yacen las ideas que esperan a alguien.*
 
-**Aquí Yace** es un cementerio digital de proyectos abandonados: apps, startups, side projects y herramientas open source. Cada proyecto recibe una lápida con su nombre, sus años de vida, su causa de muerte y quién lo "mató". Cualquiera puede visitarla para encender una vela, dejar una flor o escribir un mensaje de aliento.
+**Aquí Yace** es un cementerio digital de proyectos abandonados: apps, startups, side projects y herramientas open source. Cada proyecto recibe una lápida con su nombre, sus años de vida, su causa de muerte y quién lo "mató". Cualquiera puede visitar y leer las tumbas; para dejar una vela, una flor o un mensaje de aliento se necesita iniciar sesión con GitHub.
 
 ![Cementerio en escritorio](docs/screenshots/graveyard-desktop.png)
 
@@ -26,8 +26,9 @@ El tono es respetuoso y cálido. Hay ironía, pero nunca burla hacia quien const
 | Función | Descripción |
 |---|---|
 | **Enterrar un proyecto** | Sin cuenta: nombre, usuario de GitHub, descripción, causa de muerte, lo memorable, enlaces al repo o al sitio, diseño de lápida y paleta. |
-| **Velas y flores** | Una de cada una por visitante, por tumba y por día. Contadores públicos en tiempo real. |
-| **Mensajes de aliento** | Comentarios con marcas como "Esta idea merece continuar" o "Yo la usaría". |
+| **Mapa conmemorativo** | Mapa isométrico 2.5D con las tumbas existentes, navegación por teclado o controles táctiles y avatares de visitantes conectados. Requiere iniciar sesión con GitHub. |
+| **Velas y flores** | Una de cada una por cuenta, por tumba y por día. Contadores públicos en tiempo real. Requiere iniciar sesión con GitHub. |
+| **Mensajes de aliento** | Comentarios con marcas como "Esta idea merece continuar" o "Yo la usaría". Requiere iniciar sesión con GitHub. |
 | **Ideas similares** | Detecta proyectos parecidos entre idiomas ("recipe app" ≈ "app de recetas") con embeddings y pgvector. |
 | **Compartir** | Imagen vertical para historias (1080×1920) y vista previa para redes (1200×630). |
 | **Mis tumbas** | Con GitHub ves las reacciones que recibieron tus proyectos y las conservas entre dispositivos. |
@@ -36,19 +37,20 @@ El tono es respetuoso y cálido. Hay ironía, pero nunca burla hacia quien const
 
 ## Estado del proyecto
 
-Por ahora el repositorio contiene:
+El repositorio contiene:
 
-- `index.html`: prototipo visual navegable (sin backend), es el que aparece en las capturas.
+- `index.html`: prototipo visual navegable que aparece en las capturas.
+- `app/` y `components/`: aplicación Next.js, feed y detalle de tumbas, y mapa conmemorativo `/garden` (`/es/garden` en español).
 - `supabase/migrations/`: esquema de base de datos, seguridad (RLS), funciones, storage y cron.
 - `supabase/tests/`: pruebas pgTAP de seguridad.
 - `lib/database.types.ts`: tipos de TypeScript generados del esquema.
 - `docs/PLAN.md`, `agent.md`, `DESIGN.md`: plan, guía de desarrollo y guía de diseño.
 
-La app Next.js todavía no está construida; el plan completo está en [`docs/PLAN.md`](docs/PLAN.md).
+El mapa reutiliza las tumbas guardadas como fuente de verdad. La ubicación de cada tumba es persistente; las posiciones y gestos de avatares se transmiten de forma efímera por Supabase Realtime. El plan de producto y arquitectura está en [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Stack
 
-Next.js (App Router) + React + TypeScript · Supabase (Database, Auth, Realtime, Storage, Edge Functions, Cron) · pgvector · next-intl · zod · Cloudflare Turnstile · Google ADK + Gemini · Vercel · pnpm.
+Next.js (App Router) + React + TypeScript · SVG/CSS isométrico 2.5D · Supabase (Database, Auth, Realtime/WebSockets, Storage, Edge Functions, Cron) · pgvector · next-intl · zod · Cloudflare Turnstile · Google ADK + Gemini · Vercel · pnpm.
 
 ---
 
