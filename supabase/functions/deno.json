@@ -2,8 +2,8 @@
   "imports": {
     "zod": "npm:zod@^3.24.0",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@^2.57.0",
-    "og_edge": "https://deno.land/x/og_edge@0.0.6/mod.ts",
-    "react": "https://esm.sh/react@18.2.0",
+    "@vercel/og": "npm:@vercel/og@0.11.1",
+    "react": "npm:react@19.3.1",
     "@std/assert": "jsr:@std/assert@^1.0.0"
   },
   "compilerOptions": {

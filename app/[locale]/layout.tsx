@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { IM_Fell_English, IM_Fell_English_SC, Instrument_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -24,6 +25,12 @@ const ui = Instrument_Sans({
   weight: ['400', '500', '600'],
   subsets: ['latin'],
   variable: '--font-ui',
+  display: 'swap',
+});
+const pixel = localFont({
+  src: '../../public/fonts/PixelifySans-Regular.ttf',
+  weight: '400',
+  variable: '--font-pixel',
   display: 'swap',
 });
 
@@ -55,7 +62,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   const t = await getTranslations('Footer');
 
   return (
-    <html lang={locale} className={`${fell.variable} ${fellSc.variable} ${ui.variable}`}>
+    <html lang={locale} className={`${fell.variable} ${fellSc.variable} ${ui.variable} ${pixel.variable}`}>
       <body>
         <NextIntlClientProvider>
           <SiteHeader />

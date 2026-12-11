@@ -1,6 +1,6 @@
-<!-- BEGIN:nextjs-agent-rules -->
-
 Read the repository's `agent.md` as well for project-specific instructions.
+
+<!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
 

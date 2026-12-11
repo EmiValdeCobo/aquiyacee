@@ -40,6 +40,7 @@
   --f-engrave: var(--font-fell), Georgia, serif;
   --f-engrave-sc: var(--font-fell-sc), var(--font-fell), Georgia, serif;
   --f-ui: var(--font-ui), system-ui, sans-serif;
+  --f-pixel: var(--font-pixel), ui-monospace, monospace;
 
   /* Type scale 1.25 */
   --t-xs: 0.8rem;
@@ -670,8 +671,8 @@ main {
 }
 .tombstone-pixel .tombstone-name,
 .tombstone-pixel .tombstone-username {
-  font-family: var(--f-ui);
-  font-weight: 600;
+  font-family: var(--f-pixel);
+  font-weight: 400;
 }
 
 .captcha-widget {

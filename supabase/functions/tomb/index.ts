@@ -14,8 +14,6 @@ const MAX_BODY = 8 * 1024;
 const MAX_PER_HOUR = 3;
 const SLUG_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-";
 
-declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
-
 function nanoid(size = 10): string {
   const bytes = crypto.getRandomValues(new Uint8Array(size));
   let id = "";
@@ -83,10 +81,6 @@ async function create(req: Request): Promise<Response> {
   if (!inserted) throw new HttpError("errors.internal");
 
   const created = inserted;
-  const job = import("../_shared/share-card.ts").then(({ generateAllCards }) => generateAllCards(created));
-  if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(job);
-  else job.catch(() => {});
-
   return json(req, METHODS, 201, {
     id: created.id,
     slug: created.slug,
