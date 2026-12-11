@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { useTranslations } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { use } from 'react';
+import { TombCreateForm } from '@/components/tomb/tomb-create-form';
+import { hasSupabaseEnv } from '@/lib/supabase/env';
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/bury'>): Promise<Metadata> {
   const { locale } = await params;
@@ -9,10 +9,11 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/bury'>):
   return { title: t('title') };
 }
 
-export default function BuryPage({ params }: PageProps<'/[locale]/bury'>) {
-  const { locale } = use(params);
+export default async function BuryPage({ params }: PageProps<'/[locale]/bury'>) {
+  const { locale } = await params;
   setRequestLocale(locale);
-  const t = useTranslations('Bury');
+  const t = await getTranslations('Bury');
+  const contentLocale = locale === 'es' ? 'es' : 'en';
 
   return (
     <>
@@ -20,9 +21,9 @@ export default function BuryPage({ params }: PageProps<'/[locale]/bury'>) {
         <h1>{t('title')}</h1>
         <p>{t('lead')}</p>
       </header>
-      <section className="panel">
-        <p>{t('soon')}</p>
-      </section>
+      {hasSupabaseEnv()
+        ? <TombCreateForm locale={contentLocale} />
+        : <section className="panel"><p role="status">{t('unavailable')}</p></section>}
     </>
   );
 }

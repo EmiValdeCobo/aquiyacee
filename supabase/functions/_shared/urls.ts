@@ -41,7 +41,8 @@ function isBlockedHost(host: string): boolean {
   if (labels.length < 2 || labels.some((l) => l.length === 0 || l.length > 63)) return true;
   // IPv4 in any notation (dotted, decimal, hex, octal): a numeric/hex last label
   // is never a real TLD.
-  const tld = labels[labels.length - 1];
+  const tld = labels.at(-1);
+  if (!tld) return true;
   if (/^(0x[0-9a-f]*|[0-9]+)$/i.test(tld)) return true;
   // Hostname characters only (punycode allowed).
   return !labels.every((l) => /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(l));

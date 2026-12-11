@@ -1,24 +1,12 @@
-// Share-card rendering (og_edge / satori) and caching in Storage.
+// Share-card rendering (@vercel/og) and caching in Storage.
 // Images never include counters (they would go stale).
 import React from "react";
-import { ImageResponse } from "og_edge";
+import { ImageResponse } from "@vercel/og";
 import { admin, SHARE_BUCKET, supabaseUrl } from "./supabase-admin.ts";
+import type { CardTomb } from "./tomb-types.ts";
 
 export type ShareKind = "story" | "og";
 export type Locale = "en" | "es";
-
-export interface CardTomb {
-  id: string;
-  slug: string;
-  project_name: string;
-  description: string | null;
-  memorable: string | null;
-  github_username: string;
-  github_verified: boolean;
-  design: "classic" | "slab" | "obelisk" | "pixel";
-  palette: "granite" | "marble" | "sandstone" | "slate" | "moss" | "dusk";
-  created_at: string;
-}
 
 export const CARD_COLUMNS =
   "id, slug, project_name, description, memorable, github_username, github_verified, design, palette, created_at, moderation_status";
@@ -58,8 +46,8 @@ const COPY = {
   },
 } as const;
 
-// Fonts live in the public `assets` bucket. Missing fonts fall back to the
-// og_edge default so a card is still produced.
+// Fonts live in the public `assets` bucket. Missing fonts use ImageResponse's
+// built-in fallback so a card is still produced.
 const FONT_FILES = [
   { name: "Serif", file: "fonts/CormorantGaramond-SemiBold.ttf", weight: 600 as const },
   { name: "Pixel", file: "fonts/PixelifySans-Regular.ttf", weight: 400 as const },
@@ -135,8 +123,12 @@ function card(t: CardTomb, kind: ShareKind, locale: Locale, hasFonts: (n: string
   const copy = COPY[locale];
   const pal = PALETTES[t.palette];
   const story = kind === "story";
-  const engrave = t.design === "pixel" && hasFonts("Pixel") ? "Pixel" : hasFonts("Serif") ? "Serif" : undefined;
-  const sans = hasFonts("Sans") ? "Sans" : undefined;
+  const engrave = t.design === "pixel" && hasFonts("Pixel")
+    ? "Pixel"
+    : hasFonts("Serif")
+    ? "Serif"
+    : "Noto Sans";
+  const sans = hasFonts("Sans") ? "Sans" : "Noto Sans";
   const date = new Intl.DateTimeFormat(locale === "es" ? "es" : "en", {
     year: "numeric",
     month: "long",
@@ -228,7 +220,7 @@ function card(t: CardTomb, kind: ShareKind, locale: Locale, hasFonts: (n: string
         display: "flex",
         flexDirection: story ? "column" : "row",
         alignItems: "center",
-        justifyContent: story ? "space-evenly" : "space-around",
+        justifyContent: story ? "space-between" : "space-around",
         background: NIGHT,
         padding: story ? 60 : 40,
       },
@@ -251,7 +243,21 @@ export async function renderCard(t: CardTomb, kind: ShareKind, locale: Locale): 
     ...SIZES[kind],
     fonts: fonts.length ? fonts : undefined,
   });
-  return new Uint8Array(await res.arrayBuffer());
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+  const pngDimension = (offset: number) =>
+    ((bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3]) >>> 0;
+  if (
+    !res.ok ||
+    !res.headers.get("content-type")?.startsWith("image/png") ||
+    pngSignature.some((byte, i) => bytes[i] !== byte) ||
+    pngDimension(16) !== SIZES[kind].width ||
+    pngDimension(20) !== SIZES[kind].height
+  ) {
+    console.error("[share-card] renderer returned an invalid PNG", res.status);
+    throw new Error("render_failed");
+  }
+  return bytes;
 }
 
 export function cardPath(tombId: string, kind: ShareKind, locale: Locale): string {
@@ -285,16 +291,9 @@ export async function ensureCard(t: CardTomb, kind: ShareKind, locale: Locale): 
       upsert: false,
     });
   // A concurrent request may have uploaded it first: that is fine.
-  if (error && !/exists|duplicate/i.test(error.message)) throw new Error("upload_failed");
-  return url;
-}
-
-/** Background generation of every card for a new tomb. Never throws. */
-export async function generateAllCards(t: CardTomb): Promise<void> {
-  const jobs: Promise<unknown>[] = [];
-  for (const kind of ["og", "story"] as const) {
-    for (const locale of ["en", "es"] as const) jobs.push(ensureCard(t, kind, locale));
+  if (error && !/exists|duplicate/i.test(error.message)) {
+    console.error("[share-card] storage upload rejected", error.name);
+    throw new Error("upload_failed");
   }
-  const results = await Promise.allSettled(jobs);
-  if (results.some((r) => r.status === "rejected")) console.error("[share-card] background generation failed");
+  return url;
 }

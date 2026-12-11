@@ -199,7 +199,7 @@ Todas fijan `search_path = ''`. Los errores usan como mensaje una clave de i18n 
 2. Completa el formulario con vista previa en vivo de la lápida (diseño y paleta). Elige la causa de muerte de una lista traducida (y puede contarla con sus palabras) y, si quiere, escribe lo memorable del proyecto, que se graba en la lápida como epitafio. El idioma del contenido toma por defecto el idioma de la interfaz.
 3. Al enviar, si no hay sesión, el cliente ejecuta `signInAnonymously({ options: { captchaToken } })` con Turnstile.
 4. El cliente llama a la Edge Function `tomb` (POST) con el JWT.
-5. La función: valida con zod; rechaza si el usuario tiene ≥ 3 tumbas en la última hora; aplica el filtro previo (lista de bloqueo en/es); genera `slug`; calcula el embedding (si falla, queda `null` y el barrido lo completa); marca `github_verified` si la sesión está vinculada a GitHub con el mismo usuario; inserta con `moderation_status = 'pending'`; programa con `EdgeRuntime.waitUntil` la generación de las imágenes de compartir.
+5. La función: valida con zod; rechaza si el usuario tiene ≥ 3 tumbas en la última hora; aplica el filtro previo (lista de bloqueo en/es); genera `slug`; calcula el embedding (si falla, queda `null` y el barrido lo completa); marca `github_verified` si la sesión está vinculada a GitHub con el mismo usuario e inserta con `moderation_status = 'pending'`. Crear la tumba no depende del generador gráfico; `share-card` renderiza y guarda cada variante cuando se solicita.
 6. El trigger emite Broadcast a `graveyard`; la tumba aparece en vivo para todos.
 7. Redirección a `/t/{slug}` con un aviso: "Sign in with GitHub to keep your tombs on any device."
 
@@ -229,9 +229,9 @@ Errores visibles y traducidos: validación, límite alcanzado, contenido rechaza
 ### 4.5 Compartir
 
 1. Botón "Share" en el detalle.
-2. El cliente pide a la Edge Function `share-card` la imagen `story` en el idioma actual. La función devuelve la URL pública si ya existe en `share-cards/{tomb_id}/story-{locale}.png`; si no, la genera con `og_edge` (lápida, nombre, descripción recortada, fecha de entierro, `aquiyace` + slug), la sube y devuelve la URL.
+2. El cliente pide a la Edge Function `share-card` la imagen `story` en el idioma actual. La función devuelve la URL pública si ya existe en `share-cards/{tomb_id}/story-{locale}.png`; si no, la genera con `@vercel/og` (lápida, nombre, descripción recortada, fecha de entierro, `aquiyace` + slug), la sube y devuelve la URL.
 3. Si `navigator.canShare({ files })`: Web Share con el archivo (historias de Instagram, WhatsApp, etc.). Si no: descarga del PNG + copiar enlace.
-4. `/t/{slug}` declara `og:image` con `share-cards/{tomb_id}/og-{locale}.png` (generada al crear la tumba).
+4. `/t/{slug}` declara `og:image` con `share-cards/{tomb_id}/og-{locale}.png`; la variante se genera bajo demanda y queda cacheada en Storage.
 5. Las imágenes no incluyen contadores, para no quedar desactualizadas. Se borran si la tumba se oculta o se elimina.
 
 ---
