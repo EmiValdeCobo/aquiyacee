@@ -152,6 +152,26 @@
     "rateLimited": "Has dejado varias ofrendas hace poco. Inténtalo de nuevo en un momento.",
     "reactionFailed": "No pudimos guardar tu ofrenda. Inténtalo de nuevo."
   },
+  "Comments": {
+    "title": "Deja un mensaje de aliento",
+    "displayName": "Nombre (opcional)",
+    "displayNamePlaceholder": "Déjalo vacío para publicar como visitante anónimo",
+    "body": "Mensaje",
+    "bodyPlaceholder": "Comparte unas palabras amables sobre el proyecto",
+    "encouragement": "Añade una frase de aliento (opcional)",
+    "noEncouragement": "Sin frase",
+    "submit": "Dejar un mensaje",
+    "sending": "Enviando…",
+    "success": "Tu mensaje está en espera de revisión.",
+    "validation": "Corrige los campos marcados.",
+    "invalidField": "Revisa este campo.",
+    "captchaUnavailable": "Los mensajes no están disponibles por ahora. Inténtalo más tarde.",
+    "rateLimited": "Has publicado demasiados mensajes hace poco. Inténtalo más tarde.",
+    "contentRejected": "Este mensaje no se puede publicar. Mantengamos un tono amable.",
+    "tooManyLinks": "El mensaje puede incluir como máximo un enlace.",
+    "notFound": "Esta tumba ya no acepta mensajes.",
+    "failed": "No pudimos enviar tu mensaje. Inténtalo de nuevo."
+  },
   "Auth": {
     "signIn": "Iniciar sesión con GitHub",
     "working": "Conectando…",

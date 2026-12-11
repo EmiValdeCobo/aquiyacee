@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { GitHubAuthButton } from '@/components/ui/github-auth-button';
 import { Constants } from '@/lib/database.types';
 import { createClient } from '@/lib/supabase/client';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
+import { commentCreateSchema } from '@/supabase/functions/_shared/schemas.ts';
 import { loadTurnstile, requestTurnstileToken } from '@/lib/turnstile';
 import {
   PUBLIC_COMMENT_COLUMNS,
@@ -19,6 +20,10 @@ import { TombCard } from './tomb-card';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type ReactionKind = (typeof Constants.public.Enums.reaction_kind)[number];
+type BusyAction = ReactionKind | 'comment' | null;
+const COMMENT_FIELDS = ['display_name', 'body'] as const;
+type CommentField = (typeof COMMENT_FIELDS)[number];
+type CommentFieldErrors = Partial<Record<CommentField, string>>;
 
 type TombDetailProps = {
   initialTomb: PublicTomb;
@@ -28,15 +33,49 @@ type TombDetailProps = {
   justCreated: boolean;
 };
 
+function isCommentField(value: string): value is CommentField {
+  return COMMENT_FIELDS.some((field) => field === value);
+}
+
+function isResponse(value: unknown): value is Response {
+  return typeof value === 'object' && value !== null && 'clone' in value && typeof value.clone === 'function';
+}
+
+async function readCommentFunctionError(error: unknown): Promise<{ code?: string; fields?: string[] }> {
+  if (typeof error !== 'object' || error === null || !('context' in error)) return {};
+  const context = error.context;
+  if (!isResponse(context)) return {};
+
+  try {
+    const body: unknown = await context.clone().json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return {};
+    const result = body as Record<string, unknown>;
+    return {
+      code: typeof result.code === 'string' ? result.code : undefined,
+      fields: Array.isArray(result.fields)
+        ? result.fields.filter((field): field is string => typeof field === 'string')
+        : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
 export function TombDetail({ initialTomb, initialComments, similar, locale, justCreated }: TombDetailProps) {
   const t = useTranslations('Grave');
   const interactions = useTranslations('Interactions');
+  const commentsText = useTranslations('Comments');
   const tombText = useTranslations('Tomb');
   const [tomb, setTomb] = useState<PublicTomb | null>(initialTomb);
   const [comments, setComments] = useState(initialComments);
-  const [busy, setBusy] = useState<ReactionKind | null>(null);
+  const [busy, setBusy] = useState<BusyAction>(null);
   const [message, setMessage] = useState('');
+  const [commentMessage, setCommentMessage] = useState('');
+  const [commentErrors, setCommentErrors] = useState<CommentFieldErrors>({});
   const captchaContainer = useRef<HTMLDivElement>(null);
+  const similarCount = tomb && similar
+    ? Math.max(0, similar.similar_count + tomb.same_idea_count - initialTomb.same_idea_count)
+    : 0;
 
   useEffect(() => {
     if (!hasSupabaseEnv()) return;
@@ -155,6 +194,105 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
     }
   }
 
+  async function leaveComment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!hasSupabaseEnv() || busy) return;
+    setBusy('comment');
+    setCommentMessage('');
+    setCommentErrors({});
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const parsed = commentCreateSchema.safeParse({
+      tomb_id: initialTomb.id,
+      display_name: formData.get('display_name'),
+      body: formData.get('body'),
+      encouragement: formData.get('encouragement'),
+      locale,
+    });
+    if (!parsed.success) {
+      const nextErrors: CommentFieldErrors = {};
+      for (const issue of parsed.error.issues) {
+        const field = issue.path[0];
+        if (typeof field === 'string' && isCommentField(field)) nextErrors[field] = commentsText('invalidField');
+      }
+      setCommentErrors(nextErrors);
+      setCommentMessage(commentsText('validation'));
+      setBusy(null);
+      return;
+    }
+
+    const supabase = createClient();
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!sessionData.session) {
+        const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+        if (!siteKey || !captchaContainer.current) {
+          setCommentMessage(commentsText('captchaUnavailable'));
+          return;
+        }
+        try {
+          await loadTurnstile();
+          const captchaToken = await requestTurnstileToken(captchaContainer.current, siteKey);
+          const { error } = await supabase.auth.signInAnonymously({ options: { captchaToken } });
+          if (error) {
+            setCommentMessage(commentsText('captchaUnavailable'));
+            return;
+          }
+        } catch {
+          setCommentMessage(commentsText('captchaUnavailable'));
+          return;
+        }
+      }
+
+      const { data, error } = await supabase.functions.invoke('comment', { body: parsed.data });
+      if (error) {
+        const result = await readCommentFunctionError(error);
+        if (result.code === 'errors.validation') {
+          const nextErrors: CommentFieldErrors = {};
+          for (const field of result.fields ?? []) {
+            if (isCommentField(field)) nextErrors[field] = commentsText('invalidField');
+          }
+          setCommentErrors(nextErrors);
+          setCommentMessage(commentsText('validation'));
+          return;
+        }
+        if (result.code === 'errors.rate_limited') {
+          setCommentMessage(commentsText('rateLimited'));
+          return;
+        }
+        if (result.code === 'errors.content_rejected') {
+          setCommentMessage(commentsText('contentRejected'));
+          return;
+        }
+        if (result.code === 'errors.too_many_links') {
+          setCommentMessage(commentsText('tooManyLinks'));
+          return;
+        }
+        if (result.code === 'errors.not_found') {
+          setCommentMessage(commentsText('notFound'));
+          return;
+        }
+        throw error;
+      }
+
+      if (!data || typeof data !== 'object' || !('id' in data) || typeof data.id !== 'string') {
+        throw new Error('invalid_comment_response');
+      }
+      const created = data as PublicComment;
+      setComments((current) => [created, ...current.filter((comment) => comment.id !== created.id)]
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .slice(0, 50));
+      setCommentMessage(commentsText('success'));
+      form.reset();
+    } catch {
+      setCommentMessage(commentsText('failed'));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   if (!tomb) {
     return (
       <section className="panel" role="status">
@@ -193,9 +331,9 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
         <div ref={captchaContainer} className="captcha-widget" aria-hidden="true" />
       </section>
 
-      {similar && similar.similar_count > 0 && (
+      {similar && similarCount > 0 && (
         <section className="tomb-similar">
-          <h2>{t('similar', { count: similar.similar_count })}</h2>
+          <h2>{t('similar', { count: similarCount })}</h2>
           {similar.tombs.length > 0 && (
             <ul>
               {similar.tombs.map((item) => (
@@ -209,6 +347,51 @@ export function TombDetail({ initialTomb, initialComments, similar, locale, just
 
       <section className="tomb-comments">
         <h2>{t('messages', { count: comments.length })}</h2>
+        <form className="comment-compose" onSubmit={(event) => void leaveComment(event)}>
+          <h3>{commentsText('title')}</h3>
+          <div className="form-fields">
+            <div className="form-field form-field-wide">
+              <label htmlFor="comment-display-name">{commentsText('displayName')}</label>
+              <input
+                id="comment-display-name"
+                name="display_name"
+                maxLength={40}
+                autoComplete="nickname"
+                placeholder={commentsText('displayNamePlaceholder')}
+                aria-invalid={Boolean(commentErrors.display_name)}
+                aria-describedby={commentErrors.display_name ? 'comment-display-name-error' : undefined}
+              />
+              {commentErrors.display_name && <p className="field-error" id="comment-display-name-error">{commentErrors.display_name}</p>}
+            </div>
+            <div className="form-field form-field-wide">
+              <label htmlFor="comment-body">{commentsText('body')}</label>
+              <textarea
+                id="comment-body"
+                name="body"
+                rows={4}
+                maxLength={500}
+                required
+                placeholder={commentsText('bodyPlaceholder')}
+                aria-invalid={Boolean(commentErrors.body)}
+                aria-describedby={commentErrors.body ? 'comment-body-error' : undefined}
+              />
+              {commentErrors.body && <p className="field-error" id="comment-body-error">{commentErrors.body}</p>}
+            </div>
+            <div className="form-field form-field-wide">
+              <label htmlFor="comment-encouragement">{commentsText('encouragement')}</label>
+              <select id="comment-encouragement" name="encouragement" defaultValue="">
+                <option value="">{commentsText('noEncouragement')}</option>
+                <option value="keep_going">{tombText('encouragement.keep_going')}</option>
+                <option value="would_use">{tombText('encouragement.would_use')}</option>
+                <option value="same_idea">{tombText('encouragement.same_idea')}</option>
+              </select>
+            </div>
+          </div>
+          <button className="btn btn-primary" type="submit" disabled={busy !== null}>
+            {busy === 'comment' ? commentsText('sending') : commentsText('submit')}
+          </button>
+          <p className="comment-message" role="status" aria-live="polite">{commentMessage}</p>
+        </form>
         {comments.length === 0 ? (
           <p>{t('noMessages')}</p>
         ) : (

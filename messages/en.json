@@ -152,6 +152,26 @@
     "rateLimited": "You've left many offerings recently. Please try again in a little while.",
     "reactionFailed": "Your offering couldn't be saved. Please try again."
   },
+  "Comments": {
+    "title": "Leave a message of encouragement",
+    "displayName": "Name (optional)",
+    "displayNamePlaceholder": "Leave blank to post anonymously",
+    "body": "Message",
+    "bodyPlaceholder": "Share a kind thought about the project",
+    "encouragement": "Add an encouragement (optional)",
+    "noEncouragement": "No phrase",
+    "submit": "Leave a message",
+    "sending": "Sending…",
+    "success": "Your message is waiting for review.",
+    "validation": "Please fix the highlighted fields.",
+    "invalidField": "Check this field.",
+    "captchaUnavailable": "Messages are temporarily unavailable. Please try again later.",
+    "rateLimited": "You've posted too many messages recently. Please try again later.",
+    "contentRejected": "This message can't be published. Please keep it kind.",
+    "tooManyLinks": "A message can include at most one link.",
+    "notFound": "This grave is no longer accepting messages.",
+    "failed": "Your message couldn't be sent. Please try again."
+  },
   "Auth": {
     "signIn": "Sign in with GitHub",
     "working": "Connecting…",
