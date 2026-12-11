@@ -14,6 +14,16 @@ function readTokens(): Record<string, string> {
   return tokens;
 }
 
+function readPalette(name: string): Record<string, string> {
+  const css = readFileSync(join(__dirname, '..', 'app', 'globals.css'), 'utf8');
+  const rule = new RegExp(`\\.palette-${name}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+  const colors: Record<string, string> = {};
+  for (const match of rule.matchAll(/--grave-(stone|engrave|edge)\s*:\s*(#[0-9a-fA-F]{6})/g)) {
+    if (match[1] && match[2]) colors[match[1]] = match[2];
+  }
+  return colors;
+}
+
 const t = readTokens();
 const tok = (name: string): string => {
   const v = t[name];
@@ -52,4 +62,18 @@ describe('design tokens (DESIGN.md §3)', () => {
   it('focus ring (--candle) stands out from the grass at 3:1', () => {
     expect(contrastRatio(tok('candle'), tok('grass'))).toBeGreaterThanOrEqual(3);
   });
+});
+
+describe('tombstone palettes (agent.md §5.2)', () => {
+  it.each(['granite', 'marble', 'sandstone', 'slate', 'moss', 'dusk'])(
+    '%s engraving and edge meet contrast requirements',
+    (name) => {
+      const palette = readPalette(name);
+      expect(palette.engrave, `${name} engraving token`).toBeTruthy();
+      expect(palette.stone, `${name} stone token`).toBeTruthy();
+      expect(palette.edge, `${name} edge token`).toBeTruthy();
+      expect(contrastRatio(palette.engrave!, palette.stone!), `${name} engraving on stone`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(palette.edge!, tok('grass')), `${name} edge on grass`).toBeGreaterThanOrEqual(3);
+    },
+  );
 });

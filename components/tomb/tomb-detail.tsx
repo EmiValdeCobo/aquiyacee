@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import { GitHubAuthButton } from '@/components/ui/github-auth-button';
 import { Constants } from '@/lib/database.types';
 import { createClient } from '@/lib/supabase/client';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
+import { loadTurnstile, requestTurnstileToken } from '@/lib/turnstile';
 import {
   PUBLIC_COMMENT_COLUMNS,
   PUBLIC_TOMB_COLUMNS,
@@ -18,64 +20,15 @@ import { TombCard } from './tomb-card';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type ReactionKind = (typeof Constants.public.Enums.reaction_kind)[number];
 
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (
-        container: HTMLElement,
-        options: {
-          sitekey: string;
-          size: 'invisible';
-          callback: (token: string) => void;
-          'error-callback': () => void;
-          'expired-callback': () => void;
-        },
-      ) => string;
-      execute: (widgetId: string) => void;
-      remove: (widgetId: string) => void;
-    };
-  }
-}
-
 type TombDetailProps = {
   initialTomb: PublicTomb;
   initialComments: PublicComment[];
   similar: SimilarTombs | null;
   locale: 'en' | 'es';
+  justCreated: boolean;
 };
 
-function loadTurnstile(): Promise<void> {
-  if (window.turnstile) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    let script = document.querySelector<HTMLScriptElement>('script[data-turnstile]');
-    if (!script) {
-      script = document.createElement('script');
-      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      script.async = true;
-      script.defer = true;
-      script.dataset.turnstile = 'true';
-      document.head.append(script);
-    }
-    script.addEventListener('load', () => window.turnstile ? resolve() : reject(), { once: true });
-    script.addEventListener('error', () => reject(), { once: true });
-  });
-}
-
-function requestCaptchaToken(container: HTMLElement, siteKey: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (!window.turnstile) return reject(new Error('turnstile_unavailable'));
-    const widget = window.turnstile.render(container, {
-      sitekey: siteKey,
-      size: 'invisible',
-      callback: resolve,
-      'error-callback': () => reject(new Error('turnstile_failed')),
-      'expired-callback': () => reject(new Error('turnstile_expired')),
-    });
-    window.turnstile.execute(widget);
-  });
-}
-
-export function TombDetail({ initialTomb, initialComments, similar, locale }: TombDetailProps) {
+export function TombDetail({ initialTomb, initialComments, similar, locale, justCreated }: TombDetailProps) {
   const t = useTranslations('Grave');
   const interactions = useTranslations('Interactions');
   const tombText = useTranslations('Tomb');
@@ -168,7 +121,7 @@ export function TombDetail({ initialTomb, initialComments, similar, locale }: To
           return;
         }
         await loadTurnstile();
-        const captchaToken = await requestCaptchaToken(captchaContainer.current, siteKey);
+        const captchaToken = await requestTurnstileToken(captchaContainer.current, siteKey);
         const { error } = await supabase.auth.signInAnonymously({ options: { captchaToken } });
         if (error) throw error;
       }
@@ -213,6 +166,15 @@ export function TombDetail({ initialTomb, initialComments, similar, locale }: To
 
   return (
     <div className="tomb-detail">
+      {justCreated && (
+        <section className="created-notice" role="status">
+          <div>
+            <h2>{t('createdTitle')}</h2>
+            <p>{t('createdNotice')}</p>
+          </div>
+          <GitHubAuthButton />
+        </section>
+      )}
       <TombCard tomb={tomb} locale={locale} />
       <section className="reaction-panel" aria-labelledby="reaction-heading">
         <h2 id="reaction-heading" className="sr-only">{interactions('heading')}</h2>

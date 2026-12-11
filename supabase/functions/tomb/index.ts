@@ -7,7 +7,7 @@ import { isBlocked } from "../_shared/filter.ts";
 import { requireCaller, requireCallerWithGithub } from "../_shared/auth.ts";
 import { admin, deleteShareCards } from "../_shared/supabase-admin.ts";
 import { embed, embeddingText, toVectorLiteral } from "../_shared/embeddings.ts";
-import { type CardTomb, generateAllCards } from "../_shared/share-card.ts";
+import type { CardTomb } from "../_shared/tomb-types.ts";
 
 const METHODS = "POST, DELETE";
 const MAX_BODY = 8 * 1024;
@@ -82,14 +82,15 @@ async function create(req: Request): Promise<Response> {
   }
   if (!inserted) throw new HttpError("errors.internal");
 
-  const job = generateAllCards(inserted);
+  const created = inserted;
+  const job = import("../_shared/share-card.ts").then(({ generateAllCards }) => generateAllCards(created));
   if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(job);
   else job.catch(() => {});
 
   return json(req, METHODS, 201, {
-    id: inserted.id,
-    slug: inserted.slug,
-    github_verified: inserted.github_verified,
+    id: created.id,
+    slug: created.slug,
+    github_verified: created.github_verified,
     moderation_status: "pending",
   });
 }

@@ -23,7 +23,42 @@
   "Bury": {
     "title": "Dar descanso a un proyecto",
     "lead": "Dale una lápida, unas palabras honestas y la causa de muerte. Toma como un minuto.",
-    "soon": "El formulario de entierro abre pronto. Por ahora, aquí no se guarda nada."
+    "fields": {
+      "projectName": "Nombre del proyecto",
+      "githubUsername": "Usuario de GitHub",
+      "description": "¿Qué hacía?",
+      "deathCause": "¿Por qué se detuvo?",
+      "deathNote": "Un poco más sobre lo que pasó (opcional)",
+      "memorable": "¿Qué vale la pena recordar? (opcional)",
+      "repoUrl": "Repositorio de GitHub (opcional)",
+      "liveUrl": "Sitio web del proyecto (opcional)",
+      "design": "Elige una lápida",
+      "palette": "Elige un color de piedra"
+    },
+    "chooseCause": "Elige una razón",
+    "preview": "Vista previa de la lápida",
+    "previewName": "Tu proyecto",
+    "previewUsername": "usuario",
+    "submit": "Dar descanso a este proyecto",
+    "submitting": "Preparando su lugar…",
+    "unavailable": "El formulario espera su conexión con Supabase.",
+    "errors": {
+      "validation": "Revisa los campos marcados e inténtalo de nuevo.",
+      "rateLimited": "Has dado descanso a varios proyectos hace poco. Inténtalo de nuevo en un momento.",
+      "contentRejected": "Este mensaje no se puede publicar. Mantengámoslo amable.",
+      "captchaUnavailable": "No podemos verificar esta solicitud ahora. Inténtalo más tarde.",
+      "anonymousSignIn": "No pudimos iniciar una sesión de visitante. Inténtalo de nuevo.",
+      "failed": "No pudimos guardar el proyecto ahora. Inténtalo de nuevo."
+    },
+    "validation": {
+      "tooShort": "Agrega un poco más de detalle.",
+      "tooLong": "El texto supera el límite permitido.",
+      "githubUsername": "Escribe un usuario de GitHub válido.",
+      "repoUrl": "Escribe la URL del repositorio: https://github.com/usuario/proyecto.",
+      "liveUrl": "Escribe la URL pública de un sitio con https://.",
+      "invalidCharacters": "Quita los caracteres de control no permitidos.",
+      "invalid": "Revisa este campo e inténtalo de nuevo."
+    }
   },
   "Grave": {
     "title": "Una tumba",
@@ -36,6 +71,8 @@
     "reviveIdea": "Quizá sea momento de retomarla.",
     "messages": "{count, plural, one {# mensaje} other {# mensajes}}",
     "noMessages": "Todavía no hay mensajes. Deja unas palabras de aliento.",
+    "createdTitle": "Tu idea ya tiene un lugar donde descansar",
+    "createdNotice": "La tumba se guardó en este dispositivo. Conecta GitHub para conservarla donde vayas.",
     "anonymous": "Visitante anónimo",
     "flagged": "Este mensaje se marcó para revisión"
   },
@@ -61,6 +98,20 @@
     "flagged": "Este mensaje se marcó para revisión"
   },
   "Tomb": {
+    "design": {
+      "classic": "Clásica",
+      "slab": "Losa",
+      "obelisk": "Obelisco",
+      "pixel": "Píxel"
+    },
+    "palette": {
+      "granite": "Granito",
+      "marble": "Mármol",
+      "sandstone": "Arenisca",
+      "slate": "Pizarra",
+      "moss": "Musgo",
+      "dusk": "Atardecer"
+    },
     "verified": "verificado",
     "cause": "Causa",
     "offerings": "Mensajes y ofrendas",

@@ -29,8 +29,9 @@ export async function generateMetadata({
   };
 }
 
-export default async function GravePage({ params }: PageProps<'/[locale]/t/[slug]'>) {
+export default async function GravePage({ params, searchParams }: PageProps<'/[locale]/t/[slug]'>) {
   const { locale, slug } = await params;
+  const query = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations('Grave');
   const contentLocale = locale === 'es' ? 'es' : 'en';
@@ -96,6 +97,7 @@ export default async function GravePage({ params }: PageProps<'/[locale]/t/[slug
         initialComments={commentsResult.data}
         similar={similarResult}
         locale={contentLocale}
+        justCreated={query.created === '1'}
       />
     </>
   );

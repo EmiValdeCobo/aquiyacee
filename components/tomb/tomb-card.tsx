@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import type { PublicTomb } from '@/lib/supabase/queries';
+import { Tombstone } from './tombstone';
 
 type TombCardProps = { tomb: PublicTomb; locale: 'en' | 'es' };
 
@@ -12,6 +13,14 @@ export function TombCard({ tomb, locale }: TombCardProps) {
 
   return (
     <article className={`tomb-card tomb-${tomb.design} palette-${tomb.palette}`} lang={tomb.locale}>
+      <div className="tomb-card-stone">
+        <Tombstone
+          name={tomb.project_name}
+          username={tomb.github_username}
+          design={tomb.design}
+          palette={tomb.palette}
+        />
+      </div>
       <div className="tomb-card-heading">
         <h2>
           <Link href={`/t/${tomb.slug}`}>{tomb.project_name}</Link>

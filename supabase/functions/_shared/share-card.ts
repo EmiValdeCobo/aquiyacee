@@ -3,22 +3,10 @@
 import React from "react";
 import { ImageResponse } from "og_edge";
 import { admin, SHARE_BUCKET, supabaseUrl } from "./supabase-admin.ts";
+import type { CardTomb } from "./tomb-types.ts";
 
 export type ShareKind = "story" | "og";
 export type Locale = "en" | "es";
-
-export interface CardTomb {
-  id: string;
-  slug: string;
-  project_name: string;
-  description: string | null;
-  memorable: string | null;
-  github_username: string;
-  github_verified: boolean;
-  design: "classic" | "slab" | "obelisk" | "pixel";
-  palette: "granite" | "marble" | "sandstone" | "slate" | "moss" | "dusk";
-  created_at: string;
-}
 
 export const CARD_COLUMNS =
   "id, slug, project_name, description, memorable, github_username, github_verified, design, palette, created_at, moderation_status";

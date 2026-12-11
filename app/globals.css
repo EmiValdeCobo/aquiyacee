@@ -28,6 +28,7 @@
   --flower: #d9667a;
   --flower-soft: #f0a3b0;
   --stem: #3f6b35;
+  --danger: #e07a6e;
   /* UI over grass */
   --text: #ece8dc;
   --muted: #aeb2a0;
@@ -281,6 +282,12 @@ main {
   border-radius: 14px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
 }
+.tomb-card-stone {
+  min-height: 172px;
+  display: grid;
+  place-items: center;
+  margin: -8px 0 12px;
+}
 .tomb-card-heading {
   display: flex;
   align-items: baseline;
@@ -430,12 +437,272 @@ main {
   color: var(--muted);
 }
 
+/* ---------- Tomb creation ---------- */
+.bury-layout {
+  width: min(1120px, 100%);
+  margin: 28px auto 80px;
+  padding: 0 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(230px, 0.75fr);
+  align-items: start;
+  gap: 18px;
+}
+.bury-form.panel,
+.bury-preview.panel {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.bury-form {
+  position: relative;
+}
+.form-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 14px;
+}
+.form-field {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.form-field-wide {
+  grid-column: 1 / -1;
+}
+.form-field label,
+.choice-fieldset legend {
+  color: var(--text);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.form-field input,
+.form-field textarea,
+.form-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-line);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+}
+.form-field textarea {
+  resize: vertical;
+}
+.form-field input::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+.form-field [aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.input-prefix {
+  position: relative;
+}
+.input-prefix > span {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  color: var(--muted);
+  transform: translateY(-50%);
+}
+.input-prefix input {
+  padding-left: 30px;
+}
+.field-error,
+.form-message {
+  color: var(--danger);
+  font-size: var(--t-xs);
+}
+.bury-form .field-error,
+.bury-form .form-message {
+  color: var(--danger);
+}
+.form-message:not(:empty) {
+  margin-top: 14px;
+}
+.bury-submit {
+  min-height: 46px;
+  margin-top: 16px;
+}
+.bury-submit:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+.choice-fieldset {
+  min-width: 0;
+  border: 0;
+}
+.choice-fieldset legend {
+  margin-bottom: 8px;
+}
+.design-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.design-choice,
+.palette-choice {
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--panel-line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--text);
+  cursor: pointer;
+}
+.design-choice {
+  min-height: 112px;
+  padding: 8px 4px;
+  flex-direction: column;
+  font-size: var(--t-xs);
+}
+.design-choice.is-selected,
+.palette-choice.is-selected {
+  border-color: var(--candle);
+  box-shadow: 0 0 0 1px var(--candle);
+}
+.design-choice:hover,
+.palette-choice:hover {
+  border-color: var(--stone-light);
+}
+.palette-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.palette-choice {
+  justify-content: flex-start;
+  padding: 8px;
+  font-size: var(--t-xs);
+  text-align: left;
+}
+.palette-swatch {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border: 2px solid var(--grave-edge);
+  border-radius: 50%;
+  background: var(--grave-stone);
+}
+.bury-preview {
+  position: sticky;
+  top: 90px;
+  text-align: center;
+}
+.bury-preview h2 {
+  font: 400 var(--t-xl) / 1.2 var(--f-engrave);
+  color: var(--marble);
+}
+.bury-preview > p {
+  overflow-wrap: anywhere;
+}
+.preview-caption {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.created-notice {
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1px solid var(--panel-line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.created-notice h2 {
+  font: 400 var(--t-lg) / 1.2 var(--f-engrave);
+  color: var(--marble);
+}
+.created-notice p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.created-notice .reaction-message:empty {
+  display: none;
+}
+
+/* Colors match the approved tombstone palettes in agent.md. */
+.palette-granite { --grave-stone: #8a8f98; --grave-engrave: #15171c; --grave-edge: #b4b8bf; }
+.palette-marble { --grave-stone: #e4e1da; --grave-engrave: #2a2a2e; --grave-edge: #f5f3ee; }
+.palette-sandstone { --grave-stone: #c9a97e; --grave-engrave: #2b2118; --grave-edge: #e0c9a6; }
+.palette-slate { --grave-stone: #4a5363; --grave-engrave: #eef0f3; --grave-edge: #8c96a8; }
+.palette-moss { --grave-stone: #5e6b55; --grave-engrave: #f1efe6; --grave-edge: #9aa98f; }
+.palette-dusk { --grave-stone: #6e6487; --grave-engrave: #f4f1fa; --grave-edge: #a69cc0; }
+.tombstone {
+  display: block;
+  width: 142px;
+  height: 178px;
+  overflow: visible;
+}
+.tombstone-small {
+  width: 52px;
+  height: 66px;
+}
+.tombstone-stone {
+  fill: var(--grave-stone);
+  stroke: var(--grave-edge);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.tombstone-name,
+.tombstone-username {
+  fill: var(--grave-engrave);
+  font-family: var(--f-engrave);
+  font-weight: 600;
+}
+.tombstone-name {
+  font-size: 13px;
+}
+.tombstone-username {
+  font-size: 10px;
+}
+.tombstone-pixel .tombstone-name,
+.tombstone-pixel .tombstone-username {
+  font-family: var(--f-ui);
+  font-weight: 600;
+}
+
+.captcha-widget {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 @media (max-width: 560px) {
   .nav-link.optional {
     display: none;
   }
   .intro h1 {
     font-size: var(--t-xl);
+  }
+  .bury-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bury-preview {
+    position: static;
+  }
+  .form-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .form-field-wide {
+    grid-column: auto;
+  }
+  .palette-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

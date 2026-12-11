@@ -23,7 +23,42 @@
   "Bury": {
     "title": "Lay a project to rest",
     "lead": "Give it a stone, a few honest words and the cause of death. It takes about a minute.",
-    "soon": "The burial form opens soon. Until then, nothing here is saved."
+    "fields": {
+      "projectName": "Project name",
+      "githubUsername": "GitHub username",
+      "description": "What did it do?",
+      "deathCause": "Why did it stop?",
+      "deathNote": "A little more about what happened (optional)",
+      "memorable": "What was worth remembering? (optional)",
+      "repoUrl": "GitHub repository (optional)",
+      "liveUrl": "Project website (optional)",
+      "design": "Choose a stone",
+      "palette": "Choose a stone color"
+    },
+    "chooseCause": "Choose a reason",
+    "preview": "Stone preview",
+    "previewName": "Your project",
+    "previewUsername": "username",
+    "submit": "Lay this project to rest",
+    "submitting": "Preparing its place…",
+    "unavailable": "The burial form is waiting for its Supabase connection.",
+    "errors": {
+      "validation": "Please check the highlighted fields and try again.",
+      "rateLimited": "You have laid several projects to rest recently. Try again in a little while.",
+      "contentRejected": "This message can't be published. Please keep it kind.",
+      "captchaUnavailable": "We can't verify this request right now. Please try again later.",
+      "anonymousSignIn": "We couldn't start a visitor session. Please try again.",
+      "failed": "We couldn't save this project just now. Please try again."
+    },
+    "validation": {
+      "tooShort": "Add a little more detail.",
+      "tooLong": "This is longer than the allowed limit.",
+      "githubUsername": "Enter a valid GitHub username.",
+      "repoUrl": "Enter a GitHub repository URL using https://github.com/owner/project.",
+      "liveUrl": "Enter a public https:// website URL.",
+      "invalidCharacters": "Remove unsupported control characters.",
+      "invalid": "Check this field and try again."
+    }
   },
   "Grave": {
     "title": "A grave",
@@ -36,6 +71,8 @@
     "reviveIdea": "Maybe it's time to bring it back.",
     "messages": "{count, plural, one {# message} other {# messages}}",
     "noMessages": "No messages yet. Leave a little encouragement.",
+    "createdTitle": "Your idea has a place to rest",
+    "createdNotice": "This tomb is saved on this device. Connect GitHub to keep it anywhere.",
     "anonymous": "Anonymous visitor",
     "flagged": "This message was flagged for review"
   },
@@ -61,6 +98,20 @@
     "flagged": "This message was flagged for review"
   },
   "Tomb": {
+    "design": {
+      "classic": "Arched",
+      "slab": "Slab",
+      "obelisk": "Obelisk",
+      "pixel": "Pixel"
+    },
+    "palette": {
+      "granite": "Granite",
+      "marble": "Marble",
+      "sandstone": "Sandstone",
+      "slate": "Slate",
+      "moss": "Moss",
+      "dusk": "Dusk"
+    },
     "verified": "verified",
     "cause": "Cause",
     "offerings": "Messages and offerings",

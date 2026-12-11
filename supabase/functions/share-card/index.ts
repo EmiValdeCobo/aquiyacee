@@ -6,7 +6,8 @@ import { json, readJson, serve } from "../_shared/http.ts";
 import { HttpError } from "../_shared/errors.ts";
 import { issuePaths, shareCardRequestSchema } from "../_shared/schemas.ts";
 import { admin } from "../_shared/supabase-admin.ts";
-import { CARD_COLUMNS, type CardTomb, ensureCard } from "../_shared/share-card.ts";
+import { CARD_COLUMNS, ensureCard } from "../_shared/share-card.ts";
+import type { CardTomb } from "../_shared/tomb-types.ts";
 
 const METHODS = "POST";
 
