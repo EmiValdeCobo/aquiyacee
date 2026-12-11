@@ -1,0 +1,38 @@
+{
+  "Metadata": {
+    "title": "Aquí Yace",
+    "description": "A graveyard for dead projects. Light a candle, leave a flower, maybe bring one back."
+  },
+  "Header": {
+    "home": "Aquí Yace, back to the graveyard",
+    "nav": "Main",
+    "bury": "Bury a project",
+    "mine": "My graves",
+    "language": "Language",
+    "skip": "Skip to content"
+  },
+  "Graveyard": {
+    "title": "Here lie the ideas that are waiting for someone.",
+    "lead": "Apps, startups and side projects that stopped shipping. Light a candle for the ones you remember.",
+    "empty": "No graves yet. Be the first to lay a project to rest.",
+    "emptyAction": "Bury a project"
+  },
+  "Bury": {
+    "title": "Lay a project to rest",
+    "lead": "Give it a stone, a few honest words and the cause of death. It takes about a minute.",
+    "soon": "The burial form opens soon. Until then, nothing here is saved."
+  },
+  "Grave": {
+    "title": "A grave",
+    "notFound": "We couldn't find a grave at “{slug}”. It may have been removed. Go back to the graveyard to see the others.",
+    "back": "Back to the graveyard"
+  },
+  "Me": {
+    "title": "My graves",
+    "lead": "Projects you laid to rest. Connect GitHub to keep them across devices.",
+    "signedOut": "You haven't buried anything from this browser yet."
+  },
+  "Footer": {
+    "note": "Made for the ideas that are still waiting."
+  }
+}
