@@ -9,13 +9,15 @@ import {
   PUBLIC_TOMB_COLUMNS,
   readSimilarTombs,
 } from '@/lib/supabase/queries';
+import { localizedPageMetadata, localizedPath, SITE_URL } from '@/lib/seo';
 
 export async function generateMetadata({
   params,
 }: PageProps<'/[locale]/t/[slug]'>): Promise<Metadata> {
   const { locale, slug } = await params;
   const t = await getTranslations({ locale, namespace: 'Grave' });
-  if (!hasSupabaseEnv()) return { title: t('title') };
+  const path = `/t/${encodeURIComponent(slug)}`;
+  if (!hasSupabaseEnv()) return localizedPageMetadata(locale, path, t('title'));
 
   const supabase = await createClient();
   const { data } = await supabase
@@ -41,13 +43,28 @@ export async function generateMetadata({
     : undefined;
   const title = data?.project_name ?? t('title');
   const description = data?.description ?? undefined;
+  const canonicalPath = localizedPath(locale, path);
+  const canonicalUrl = new URL(canonicalPath, SITE_URL).toString();
   return {
     title,
     description,
-    ...(image && {
-      openGraph: { type: 'article', title, description, images: [image] },
-      twitter: { card: 'summary_large_image', title, description, images: [image] },
-    }),
+    alternates: localizedPageMetadata(locale, path, title, description).alternates,
+    openGraph: {
+      type: 'article',
+      title: `${title} | Aquí Yace`,
+      description,
+      url: canonicalUrl,
+      siteName: 'Aquí Yace',
+      locale: locale === 'es' ? 'es_ES' : 'en_US',
+      alternateLocale: locale === 'es' ? ['en_US'] : ['es_ES'],
+      ...(image && { images: [image] }),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} | Aquí Yace`,
+      description,
+      ...(image && { images: [image] }),
+    },
   };
 }
 

@@ -117,6 +117,7 @@ Crea un `.env.local` en la raíz (nunca lo subas al repo):
 | `NEXT_PUBLIC_SUPABASE_URL` | `.env.local` / Vercel | Sí |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `.env.local` / Vercel | Sí |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | `.env.local` / Vercel | Sí |
+| `NEXT_PUBLIC_SITE_URL` | `.env.local` / Vercel | Sí |
 | `GEMINI_API_KEY`, `MODERATION_MODEL` | `supabase secrets set` | No |
 | `MODERATION_CRON_SECRET` | `supabase secrets set` + Supabase Vault | No |
 | Secreto de Turnstile, client secret de GitHub | Panel de Supabase → Auth | No |

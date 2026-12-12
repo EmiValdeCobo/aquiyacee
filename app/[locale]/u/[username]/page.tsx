@@ -6,13 +6,14 @@ import { Link } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
 import { PUBLIC_TOMB_COLUMNS, type PublicTomb } from '@/lib/supabase/queries';
+import { localizedPageMetadata } from '@/lib/seo';
 
 const GITHUB_USERNAME_RE = /^(?=.{1,39}$)[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9]))*$/;
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/u/[username]'>): Promise<Metadata> {
   const { locale, username } = await params;
   const t = await getTranslations({ locale, namespace: 'Profile' });
-  return { title: t('title', { username }) };
+  return localizedPageMetadata(locale, `/u/${encodeURIComponent(username)}`, t('title', { username }), t('lead'));
 }
 
 export default async function UserCemeteryPage({

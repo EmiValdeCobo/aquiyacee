@@ -6,11 +6,12 @@ import { MyTombsList } from '@/components/tomb/my-tombs-list';
 import { createClient, getClaims } from '@/lib/supabase/server';
 import { hasSupabaseEnv } from '@/lib/supabase/env';
 import { PUBLIC_COMMENT_COLUMNS, type MyTomb, type PublicComment } from '@/lib/supabase/queries';
+import { localizedPageMetadata } from '@/lib/seo';
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/me'>): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Me' });
-  return { title: t('title'), robots: { index: false } };
+  return { ...localizedPageMetadata(locale, '/me', t('title')), robots: { index: false, follow: true } };
 }
 
 export default async function MyGravesPage({ params }: PageProps<'/[locale]/me'>) {
