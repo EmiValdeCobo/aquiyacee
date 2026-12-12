@@ -155,12 +155,16 @@
     "appearance": {
       "button": "Apariencia",
       "title": "Elige tu personaje",
-      "description": "Escoge una chaqueta y un detalle. La elección se guarda en este dispositivo.",
+      "description": "Elige un color de chaqueta y un accesorio. La elección se guarda en este dispositivo.",
       "close": "Cerrar apariencia",
       "moss": "Chaqueta musgo",
       "lilac": "Chaqueta lila",
       "coral": "Chaqueta coral",
-      "sky": "Chaqueta celeste"
+      "sky": "Chaqueta celeste",
+      "olive": "Bufanda oliva",
+      "sand": "Gorro arena",
+      "ocean": "Diadema océano",
+      "plum": "Corona de flores ciruela"
     },
     "ambience": {
       "dawn": "Amanecer",
