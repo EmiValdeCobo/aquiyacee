@@ -1569,8 +1569,9 @@ main {
   .graveyard-search { grid-column: 1 / -1; }
   .filter-toggle { grid-column: 1; }
   .sort-control { grid-column: 1 / -1; grid-row: 3; }
-  .sort-control select { min-height: 42px; }
+  .sort-control select { min-height: 44px; }
   .view-toggle { grid-column: 2; grid-row: 2; }
+  .view-button { width: 44px; height: 44px; }
   .graveyard-filter-drawer { padding: 14px; }
   .graveyard-filter-fields { grid-template-columns: 1fr; }
   .graveyard-filter-footer {
@@ -1594,8 +1595,8 @@ main {
   }
   .offering-button svg { width: 15px; height: 15px; flex-basis: 15px; }
   .tomb-grid[data-view='compact'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 10px;
   }
   .tomb-grid[data-view='compact'] .tomb-card-stone-link { width: 100%; }
   .tomb-grid[data-view='list'] .tomb-card-grid {
@@ -1643,6 +1644,34 @@ main {
   .form-field-wide { grid-column: auto; }
   .design-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+@media (max-width: 390px) {
+  .graveyard-shell { padding-inline: 12px; }
+  .tomb-grid[data-view='compact'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 10px;
+  }
+  .tomb-grid[data-view='list'] .tomb-card-grid {
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 10px;
+  }
+  .tomb-grid[data-view='list'] .tomb-card-stone-link { width: 52px; }
+  .tomb-grid[data-view='list'] .tomb-card-title {
+    font-size: var(--t-lg);
+    line-height: 1.2;
+  }
+  .tomb-grid[data-view='list'] .tomb-list-meta { gap: 4px 10px; }
+  .tomb-grid[data-view='list'] .tomb-offerings { gap: 6px; }
+  .tomb-grid[data-view='list'] .offering-button {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    padding-inline: 7px;
+  }
+  .tomb-detail .tomb-card-detail { padding: 14px; }
+  .tomb-card-detail .tomb-offerings-detail { gap: 7px 10px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tombstone-flame { animation: none; }
 }

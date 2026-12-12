@@ -155,12 +155,16 @@
     "appearance": {
       "button": "Appearance",
       "title": "Choose your visitor",
-      "description": "Pick a jacket and small detail. This choice is saved on this device.",
+      "description": "Choose a jacket color and accessory. This choice is saved on this device.",
       "close": "Close appearance picker",
       "moss": "Moss jacket",
       "lilac": "Lilac jacket",
       "coral": "Coral jacket",
-      "sky": "Sky jacket"
+      "sky": "Sky jacket",
+      "olive": "Olive scarf",
+      "sand": "Sand beanie",
+      "ocean": "Ocean headband",
+      "plum": "Plum flower crown"
     },
     "ambience": {
       "dawn": "Dawn",

@@ -67,14 +67,20 @@ const EMOTE_LABELS: Record<GardenEmote, 'emotes.wave' | 'emotes.heart' | 'emotes
   sparkles: 'emotes.sparkles',
 };
 const EMOTE_GLYPHS: Record<GardenEmote, string> = { wave: '👋', heart: '💚', flower: '🌼', sparkles: '✨' };
-const APPEARANCE_OPTIONS = [0, 1, 2, 3] as const;
+const APPEARANCE_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 const APPEARANCE_STORAGE_KEY = 'aquiyace-garden-appearance-v1';
-const APPEARANCE_SWATCHES = ['#789f95', '#a391b2', '#c37876', '#788bad'] as const;
-const APPEARANCE_LABELS: Record<(typeof APPEARANCE_OPTIONS)[number], 'appearance.moss' | 'appearance.lilac' | 'appearance.coral' | 'appearance.sky'> = {
+const APPEARANCE_SWATCHES = ['#789f95', '#a391b2', '#c37876', '#788bad', '#798454', '#bd986d', '#698ba1', '#785f70'] as const;
+const APPEARANCE_LABELS: Record<(typeof APPEARANCE_OPTIONS)[number],
+  'appearance.moss' | 'appearance.lilac' | 'appearance.coral' | 'appearance.sky' |
+  'appearance.olive' | 'appearance.sand' | 'appearance.ocean' | 'appearance.plum'> = {
   0: 'appearance.moss',
   1: 'appearance.lilac',
   2: 'appearance.coral',
   3: 'appearance.sky',
+  4: 'appearance.olive',
+  5: 'appearance.sand',
+  6: 'appearance.ocean',
+  7: 'appearance.plum',
 };
 const SPECIAL_GHOST_EVENTS: Record<string, 'mourner' | 'watcher'> = {
   'lantern-keeper': 'mourner',
@@ -100,7 +106,7 @@ function isVisitorId(value: unknown): value is string {
 
 function visitorTone(id: string): number {
   let value = 0;
-  for (const character of id) value = (value + character.charCodeAt(0)) % 4;
+  for (const character of id) value = (value + character.charCodeAt(0)) % APPEARANCE_OPTIONS.length;
   return value;
 }
 
@@ -891,6 +897,7 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
           <button
             type="button"
             className={`${styles.button} ${styles.appearanceToggle}`}
+            aria-label={t('appearance.button')}
             aria-haspopup="dialog"
             aria-expanded={appearanceOpen}
             aria-controls="garden-appearance-panel"
