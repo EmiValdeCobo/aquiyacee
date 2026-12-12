@@ -7,6 +7,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
 import { Link } from '@/i18n/navigation';
 import { SiteHeader } from '@/components/ui/site-header';
+import { SITE_URL } from '@/lib/seo';
 import '../globals.css';
 
 const fell = IM_Fell_English({
@@ -49,10 +50,33 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Metadata' });
+  const isSpanish = locale === 'es';
   return {
-    title: { default: t('title'), template: `%s · ${t('title')}` },
+    metadataBase: SITE_URL,
+    title: { default: t('title'), template: `%s | ${t('title')}` },
     description: t('description'),
-    alternates: { languages: { en: '/', es: '/es' } },
+    applicationName: t('title'),
+    keywords: isSpanish
+      ? ['cementerio digital', 'proyectos abandonados', 'memorial de proyectos', 'proyectos personales', 'startups', 'apps indie']
+      : ['digital graveyard', 'abandoned projects', 'project memorial', 'side projects', 'startups', 'indie apps'],
+    authors: [{ name: t('title'), url: SITE_URL }],
+    creator: t('title'),
+    publisher: t('title'),
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
+    },
+    openGraph: {
+      type: 'website',
+      siteName: t('title'),
+      title: t('title'),
+      description: t('description'),
+      locale: isSpanish ? 'es_ES' : 'en_US',
+      alternateLocale: isSpanish ? ['en_US'] : ['es_ES'],
+    },
+    twitter: { card: 'summary_large_image', title: t('title'), description: t('description') },
+    icons: { icon: '/favicon.ico', apple: '/apple-touch-icon.png' },
   };
 }
 

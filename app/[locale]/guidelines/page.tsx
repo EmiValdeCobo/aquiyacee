@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { PolicyPage, type PolicySection } from '@/components/ui/policy-page';
+import { localizedPageMetadata } from '@/lib/seo';
 
 const sectionKeys = ['purpose', 'welcome', 'notAllowed', 'moderation', 'removal'] as const;
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/guidelines'>): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Guidelines' });
-  return { title: t('title'), description: t('description') };
+  return localizedPageMetadata(locale, '/guidelines', t('title'), t('description'));
 }
 
 export default async function GuidelinesPage({ params }: PageProps<'/[locale]/guidelines'>) {

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
+import { BrandLogo } from './brand-logo';
 import { LocaleSwitcher } from './locale-switcher';
 
 /** Server-rendered top bar. Only the locale switcher ships client JS. */
@@ -14,7 +15,7 @@ export async function SiteHeader() {
       <header className="nav">
         <nav className="nav-inner" aria-label={t('nav')}>
           <Link href="/" className="logo" aria-label={t('home')}>
-            Aquí Yace
+            <BrandLogo />
           </Link>
           <Link href="/me" className="nav-link optional">
             {t('mine')}
