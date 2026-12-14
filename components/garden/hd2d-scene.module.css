@@ -7,7 +7,14 @@
   --bark: #403e38 #605246 #7b6852 #9b8260;
   --blossom: #9b748e #bd94ac #ddbec7 #ede3da;
   --person: #38363d #534e52 #7d695b #c99179 #e4b299 #f3d0ad #413f4a #655c61;
-  --clothing: #789f95 #a391b2 #c37876 #788bad #798454 #bd986d #698ba1 #785f70;
+  --clothing: #789f95 #7d6a9c #b86f6a #6b7fa3 #798454 #a67f5a #5f8597 #84657a;
+  /* Hair sets: shadow, mid, light. Silver, chestnut, ink, auburn. */
+  --hair: #6c6d77 #a2a3ab #d2d3d8 #4a352b #6e4e3b #8f6a4f #26252b #3f3b45 #5a5462 #5c3226 #86503a #a76d50;
+  --leather: #3a2a22 #5e4332 #85634a;
+  --linen: #b6aa92 #ddd3bb;
+  --trousers: #2d2b33 #46434d;
+  --straw: #9c7b46 #c9a866 #e3c98f;
+  --violet: #6d5a96 #937dbd #c2b2dd;
   --ghost: #799c9b #a8c6bd #d5e4cf #536c72;
   --light: #f4b969 #fff1b3;
   --metal: #3b4644;
