@@ -1,0 +1,183 @@
+/* Decorative 3D stele shown left of the scene while a grave is selected. */
+.stage {
+  --w: 220px;
+  --h: 300px;
+  --clip: path('M0 300 L0 110 A110 110 0 0 1 220 110 L220 300 Z');
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: clamp(24px, 6vw, 96px);
+  width: var(--w);
+  height: calc(var(--h) + 40px);
+  translate: 0 -58%;
+  perspective: 900px;
+  pointer-events: none;
+  animation: fade 520ms ease-out both;
+}
+
+.stage[data-shape='slab'] { --clip: path('M0 300 L0 24 Q0 10 14 10 L206 10 Q220 10 220 24 L220 300 Z'); }
+.stage[data-shape='pixel'] { --clip: polygon(0 100%, 0 14%, 6% 14%, 6% 7%, 13% 7%, 13% 2%, 87% 2%, 87% 7%, 94% 7%, 94% 14%, 100% 14%, 100% 100%); }
+.stage[data-shape='obelisk'] { --clip: polygon(8% 100%, 22% 14%, 50% 0, 78% 14%, 92% 100%); }
+.stage[data-shape='gothic'] { --clip: path('M0 300 L0 120 Q8 40 110 0 Q212 40 220 120 L220 300 Z'); }
+.stage[data-shape='old'] { --clip: path('M0 300 L2 96 Q10 6 112 4 Q206 12 218 102 L214 300 Z'); }
+
+.shadow {
+  position: absolute;
+  left: -14%;
+  right: -14%;
+  bottom: 24px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(2 6 5 / 75%), transparent);
+  filter: blur(4px);
+  animation: shadow-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rise {
+  position: absolute;
+  inset: 0 0 40px;
+  transform-style: preserve-3d;
+  animation: rise 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(calc(-18deg + var(--tilt-y, 0deg)));
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Stacked silhouettes = side and top faces with real thickness. */
+.layer {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--clip);
+  transform: translateZ(var(--z));
+  background: color-mix(in oklab, var(--stone), #000 calc(28% + var(--shade) * 22%));
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 88px 22px 20px;
+  clip-path: var(--clip);
+  transform: translateZ(1px);
+  color: var(--engrave);
+  text-align: center;
+  background:
+    radial-gradient(120% 80% at 30% 20%, color-mix(in oklab, var(--edge), transparent 55%), transparent 60%),
+    linear-gradient(100deg, transparent 40%, rgb(255 255 255 / 6%) 50%, transparent 60%),
+    repeating-radial-gradient(circle at 37% 61%, rgb(0 0 0 / 5%) 0 1px, transparent 1px 3px),
+    repeating-radial-gradient(circle at 71% 23%, rgb(255 255 255 / 5%) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, color-mix(in oklab, var(--stone), #fff 6%), color-mix(in oklab, var(--stone), #000 14%));
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--edge), transparent 50%);
+}
+
+.stage[data-shape='obelisk'] .face { padding-inline: 46px; padding-top: 70px; }
+.stage[data-shape='slab'] .face,
+.stage[data-shape='pixel'] .face { padding-top: 46px; }
+
+.stage[data-shape='old'] .face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 34% at 12% 100%, rgb(86 120 62 / 55%), transparent 70%),
+    radial-gradient(40% 18% at 80% 6%, rgb(96 128 70 / 45%), transparent 70%),
+    radial-gradient(30% 22% at 94% 70%, rgb(86 120 62 / 30%), transparent 70%);
+  mix-blend-mode: multiply;
+}
+
+.name,
+.epitaph,
+.date,
+.counts,
+.ornament {
+  margin: 0;
+  /* Engraved: dark lip above, light lip below. */
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 35%), 0 1px 0 rgb(255 255 255 / 22%);
+  opacity: 0.88;
+}
+
+.ornament { font-size: 0.8rem; opacity: 0.55; }
+
+.name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rule {
+  width: 40%;
+  height: 1px;
+  background: currentcolor;
+  opacity: 0.3;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 20%);
+}
+
+.epitaph {
+  font-size: 0.78rem;
+  font-style: italic;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.date {
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.counts {
+  display: flex;
+  gap: 14px;
+  margin-top: auto;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.counts span { display: inline-flex; align-items: center; gap: 4px; }
+
+@keyframes rise {
+  from { transform: translateY(36px) scaleY(0.96); }
+  to { transform: none; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+@keyframes shadow-in {
+  from { opacity: 0; transform: scaleX(0.7); }
+}
+
+@media (max-width: 899px) {
+  .stage { display: none; }
+}
+
+@media (max-height: 560px) {
+  .stage { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage, .rise, .shadow { animation: none; }
+  .tilt { transition: none; }
+}

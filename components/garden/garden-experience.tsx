@@ -21,6 +21,7 @@ import { hasSupabaseEnv } from '@/lib/supabase/env';
 import { commentCreateSchema } from '@/supabase/functions/_shared/schemas.ts';
 import { getGardenAmbience, type GardenAmbience } from '@/lib/garden/ambience';
 import { RoomSelector } from './room-selector';
+import { TombStele } from './tomb-stele';
 import { DEFAULT_GARDEN_ROOM_SLUG, type GardenRoom } from './rooms';
 import type { GardenTomb } from './types';
 import {
@@ -1002,6 +1003,8 @@ export function GardenExperience({ tombs, locale, rooms, zones, definitions }: G
       {!nearbyTomb && !selectedTomb && !tourStep && !activeEncounter && (
         <p className={styles.hint}>{t('touchHelp')}</p>
       )}
+
+      {selectedTomb && <TombStele key={selectedTomb.id} tomb={selectedTomb} />}
 
       {selectedTomb && (
         <aside className={styles.detailsPanel} aria-label={t('selected')}>

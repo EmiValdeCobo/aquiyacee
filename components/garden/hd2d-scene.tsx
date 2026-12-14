@@ -115,66 +115,215 @@ function turfTexture(css: CSSStyleDeclaration) {
   return tex;
 }
 
+// Hand-pixelled trees: light from the upper left, four leaf tones with ordered
+// dithering between them, a dark rim on the shadow side and wood that shows
+// through the gaps. Layers are composed in a grid first, then written once.
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
 function treeTexture(css: CSSStyleDeclaration, variant: number, willow: boolean) {
   const leaf = palette(css, 'woods');
   const bark = palette(css, 'bark');
   const petal = palette(css, 'blossom');
-  const random = noise(173 + variant * 273);
-  return paint(80, 96, (pen) => {
-    // Stepped clusters keep the silhouette intact at both phone and desktop zoom.
-    const cluster = (x: number, y: number, rx: number, ry: number, color: string) => {
-      for (let row = -ry; row <= ry; row += 2) {
-        const span = Math.ceil(rx * Math.sqrt(Math.max(0, 1 - (row / ry) ** 2)) / 2) * 2;
-        rect(pen, color, x - span, y + row, span * 2, 2);
+  const random = noise(173 + variant * 273 + (willow ? 911 : 0));
+  const W = 80, H = 96;
+  // Per pixel: colour plus what painted it, so later layers can sit behind.
+  const color: (string | undefined)[] = new Array(W * H);
+  const kind = new Uint8Array(W * H); // 0 empty, 1 leaves, 2 pocket, 3 wood, 4 strand
+  const inside = (x: number, y: number) => x >= 0 && x < W && y >= 0 && y < H;
+  const get = (x: number, y: number) => inside(x, y) ? kind[y * W + x]! : 0;
+  const put = (x: number, y: number, c: string, k: number, behind = false) => {
+    x = Math.round(x); y = Math.round(y);
+    if (!inside(x, y)) return;
+    const i = y * W + x;
+    if (behind && kind[i] !== 0 && kind[i] !== 2) return;
+    color[i] = c; kind[i] = k;
+  };
+  const dither = (x: number, y: number) => (BAYER[(y & 3) * 4 + (x & 3)]! + .5) / 16 - .5;
+  // Value 0..1 to one of four leaf tones; the dither spreads each step over a few pixels.
+  const tone = (value: number, x: number, y: number, spread = .7) =>
+    Math.max(0, Math.min(3, Math.floor(value * 4 + dither(x, y) * spread)));
+  const leafTone = (t: number) => leaf(t + 1);
+
+  // Crown made of bumpy clumps, painted back to front so lower ones overlap.
+  const crown = (clumps: { x: number; y: number; r: number; phase: number }[], cx: number, cy: number, rx: number, ry: number) => {
+    clumps.sort((a, b) => a.y - b.y);
+    for (const clump of clumps) {
+      for (let y = Math.floor(clump.y - clump.r - 2); y <= clump.y + clump.r + 2; y++) {
+        for (let x = Math.floor(clump.x - clump.r - 2); x <= clump.x + clump.r + 2; x++) {
+          const dx = x + .5 - clump.x, dy = y + .5 - clump.y;
+          const angle = Math.atan2(dy, dx);
+          const edge = clump.r * (1 + .1 * Math.sin(angle * 5 + clump.phase) + .06 * Math.sin(angle * 9 + clump.phase * 2));
+          const d = Math.hypot(dx, dy);
+          if (d > edge) continue;
+          const nx = dx / edge, ny = dy / edge;
+          // Local light on the clump plus the whole crown's light, both from the upper left.
+          const local = -(nx * .62 + ny * .78);
+          const gx = (x - cx) / rx, gy = (y - cy) / ry;
+          const global = -(gx * .55 + gy * .8);
+          let value = .5 + local * .36 + global * .28;
+          // A thin shadow where this clump's underside meets the one behind it.
+          if (d > edge - 1.6 && ny > .25) value -= .28;
+          put(x, y, leafTone(tone(value, x, y)), 1);
+        }
       }
-    };
-    rect(pen, bark(0), 34, 48, 12, 46);
-    rect(pen, bark(1), 36, 60, 7, 32);
-    rect(pen, bark(2), 36, 75, 2, 17);
-    rect(pen, bark(0), 31, 91, 18, 3);
-    for (let i = 0; i < 14; i++) {
-      rect(pen, bark(1), 24 + i, 55 + i, 3, 3);
-      rect(pen, bark(2), 53 - i, 51 + i, 3, 3);
     }
-    if (variant === 1) {
-      for (let level = 0; level < 5; level++) {
-        const base = 72 - level * 12;
-        const radius = 26 - level * 4;
-        for (let j = 0; j < 27; j += 2) {
-          const w = Math.floor((j + 2) / 28 * radius);
-          rect(pen, leaf(1), 40 - w, base - 25 + j, w * 2, 3);
-          rect(pen, leaf(2 + Number(j < 13)), 40 - w, base - 25 + j, Math.max(1, w * 1.22), 2);
-          if (j > 18) rect(pen, leaf(3), 40 - w + 2, base - 25 + j, 3, 2);
-        }
+  };
+
+  const ring = (cx: number, cy: number, rx: number, ry: number, count: number, rMin: number, rMax: number) => {
+    const clumps: { x: number; y: number; r: number; phase: number }[] = [];
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + random() * .5;
+      const reach = .55 + random() * .3;
+      clumps.push({ x: cx + Math.cos(a) * rx * reach, y: cy + Math.sin(a) * ry * reach, r: rMin + random() * (rMax - rMin), phase: random() * 6 });
+    }
+    for (let i = 0; i < 4; i++) {
+      clumps.push({ x: cx + (random() - .5) * rx * .6, y: cy + (random() - .6) * ry * .6, r: rMax - 1 + random() * 2, phase: random() * 6 });
+    }
+    return clumps;
+  };
+
+  // Rim on the shadow side: leaf pixels with open air to the right or below.
+  const rim = () => {
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const k = get(x, y);
+        if (k !== 1 && k !== 4) continue;
+        if (get(x + 1, y) === 0 || get(x, y + 1) === 0 || get(x + 1, y + 1) === 0) color[y * W + x] = leaf(0);
       }
-    } else {
-      const lobes = [[18, 52, 16], [42, 54, 23], [61, 49, 16], [15, 40, 14],
-        [56, 35, 19], [26, 31, 20], [41, 23, 19], [42, 42, 20]];
-      for (const [cx = 40, cy = 35, r = 18] of lobes) {
-        cluster(cx, cy + 3, r, r, leaf(0));
-        cluster(cx, cy, r, r - 1, leaf(1));
-        cluster(cx - 2, cy - 3, r - 2, r - 4, leaf(2));
-        cluster(cx - 4, cy - 6, r - 5, r - 7, leaf(3));
-        for (let i = 0; i < 42; i++) {
-          const x = (random() * 2 - 1) * r;
-          const y = (random() * 2 - 1) * r;
-          if (x * x + y * y > (r - 2) ** 2) continue;
-          const c = variant === 2 && random() > .48 ? petal(Math.floor(random() * 3)) : leaf(y < 0 ? 4 : 2);
-          rect(pen, c, cx + x, cy + y, 2 + random() * 3, 2);
-          rect(pen, c, cx + x + 1, cy + y - 1, 2, 1);
-        }
+    }
+  };
+
+  // Wood: a trunk with root flare and bark streaks, lit from the left.
+  const trunk = (top: number, half: number) => {
+    for (let y = top; y < H; y++) {
+      const flare = y > 87 ? Math.pow(y - 87, 1.4) * .42 : 0;
+      const w = half + flare + (y < top + 6 ? -1 : 0);
+      const left = Math.round(40 - w), right = Math.round(40 + w * .9);
+      for (let x = left; x <= right; x++) {
+        const u = (x - left) / Math.max(1, right - left);
+        let t = u < .22 ? 3 : u < .55 ? 2 : u < .82 ? 1 : 0;
+        // Vertical bark furrows, broken every few rows.
+        if ((x * 7 + Math.floor(y / 5) * 3) % 5 === 0 && t > 0 && x !== left) t -= 1;
+        if (x === right || (y === H - 1 && x > left)) t = 0;
+        put(x, y, bark(t), 3, true);
       }
-      if (willow) {
-        for (let i = 0; i < 39; i++) {
-          const x = 7 + random() * 65;
-          const y = 42 + random() * 11;
-          const length = 9 + random() * 25;
-          const shade = leaf(i % 3 + 2);
-          for (let j = 0; j < length; j += 3) {
-            rect(pen, shade, x + Math.sin(j / 11) * 2, y + j, j + 5 < length ? 3 : 1, 3);
+    }
+    // Root toes poking into the ground.
+    put(40 - half - 7, H - 1, bark(2), 3); put(40 - half - 8, H - 1, bark(1), 3);
+    put(40 + half + 7, H - 1, bark(0), 3); put(40 + half + 8, H - 1, bark(0), 3);
+  };
+  const branch = (x0: number, y0: number, x1: number, y1: number, thick: number) => {
+    const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+      const w = Math.max(1, Math.round(thick * (1 - t * .6)));
+      for (let i = 0; i < w; i++) put(x + i, y, bark(i === 0 ? 2 : i === w - 1 ? 0 : 1), 3, true);
+    }
+  };
+  // Dark hollows inside the crown where branches show through.
+  const pocket = (cx: number, cy: number, rx: number, ry: number) => {
+    for (let y = cy - ry; y <= cy + ry; y++) {
+      for (let x = cx - rx; x <= cx + rx; x++) {
+        const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + random() * .35;
+        if (d < 1 && get(x, y) === 1) put(x, y, leaf(d < .55 ? 0 : 1), 2);
+      }
+    }
+  };
+
+  return paint(W, H, (pen) => {
+    if (variant === 1 && !willow) {
+      // Conifer: stacked drooping tiers, the lowest widest, a single lit tip.
+      const tiers = 6;
+      for (let i = 0; i < tiers; i++) {
+        const top = 3 + i * 10.5;
+        const bottom = top + 18 + i * 1.6;
+        const wide = 9 + i * 5.2;
+        for (let y = Math.floor(top); y <= bottom + 5; y++) {
+          for (let x = 0; x < W; x++) {
+            const dx = x + .5 - 40 - (i % 2 ? 1 : -1) * (i > 0 ? 1.5 : 0);
+            const p = Math.min(1, (y - top) / (bottom - top));
+            const w = wide * Math.pow(Math.max(0, p), .8);
+            // Branch tips droop below the tier line, in little scallops.
+            const scallop = Math.abs(Math.sin((dx + i * 3) * .55)) * 2.2;
+            const edge = bottom + (Math.abs(dx) / wide) ** 2 * 4 - scallop;
+            if (Math.abs(dx) > w + 1 || y > edge) continue;
+            const side = dx / Math.max(1, wide);
+            const under = (y - top) / (edge - top);
+            let value = .78 - side * .55 - under * .55 + (1 - i / tiers) * .1;
+            if (y > edge - 2.5) value -= .3;
+            put(x, y, leafTone(tone(value, x, y)), 1);
           }
         }
+        // Needle flicks catching the light on the left of each tier.
+        for (let n = 0; n < 6 + i * 2; n++) {
+          const x = 40 - random() * wide * .8, y = top + 6 + random() * (bottom - top - 6);
+          if (get(Math.round(x), Math.round(y)) !== 1) continue;
+          put(x, y, leaf(4), 1); put(x - 1, y + 1, leaf(3), 1);
+        }
       }
+      put(40, 2, leaf(5), 1); put(39, 3, leaf(5), 1); put(40, 3, leaf(4), 1);
+      rim();
+      trunk(76, 3);
+    } else if (willow) {
+      const clumps = ring(40, 30, 30, 17, 11, 9, 13);
+      crown(clumps, 40, 30, 32, 20);
+      pocket(31, 41, 4, 2); pocket(50, 40, 4, 2);
+      rim();
+      // Back strands sit behind the trunk, front strands in front of it.
+      const strand = (x: number, y: number, length: number, front: boolean, shade: number) => {
+        for (let j = 0; j < length; j++) {
+          const sx = x + Math.round(Math.sin((y + j) / 9 + x) * 1.2);
+          const c = j > length - 3 ? leaf(Math.min(5, shade + 1)) : j % 4 === 0 ? leaf(Math.max(0, shade - 1)) : leaf(shade);
+          put(sx, y + j, c, 4, !front);
+          if (j < length * .6) put(sx + 1, y + j, leaf(Math.max(1, shade - 1)), 4, !front);
+          if (j % 5 === 2 && j < length - 4) put(sx - 1, y + j + 1, leaf(Math.min(5, shade + 1)), 4, !front);
+        }
+      };
+      for (let i = 0; i < 40; i++) {
+        const x = 7 + random() * 66;
+        strand(x, 34 + random() * 8, 26 + random() * 24, false, x > 45 ? 1 : 2);
+      }
+      trunk(40, 3.5);
+      branch(40, 46, 27, 38, 3); branch(41, 44, 53, 37, 3);
+      for (let i = 0; i < 46; i++) {
+        const x = 6 + random() * 68;
+        const lit = x < 40 ? 4 : 3;
+        strand(x, 38 + random() * 8, 18 + random() * 28 - Math.abs(x - 40) * .2, true, random() > .7 ? lit - 1 : lit);
+      }
+      // Re-rim the strands' right edges so curtains separate.
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (get(x, y) === 4 && get(x + 1, y) === 0 && x > 40) color[y * W + x] = leaf(1);
+      }
+    } else {
+      const clumps = ring(40, 36, 29, 24, 9, 10, 14);
+      crown(clumps, 40, 36, 31, 28);
+      pocket(29, 55, 5, 2); pocket(52, 53, 5, 2); pocket(40, 47, 2, 2);
+      rim();
+      trunk(52, 4);
+      branch(38, 64, 26, 52, 3); branch(42, 62, 55, 50, 3); branch(40, 56, 40, 44, 2);
+      // A few sunlit leaf sprigs on the upper-left of the crown.
+      for (let n = 0; n < 26; n++) {
+        const x = 12 + random() * 40, y = 6 + random() * 30;
+        if (get(Math.round(x), Math.round(y)) !== 1 || get(Math.round(x) - 2, Math.round(y) - 2) !== 1) continue;
+        put(x, y, leaf(5), 1); put(x + 1, y, leaf(4), 1);
+      }
+      if (variant === 2) {
+        // Sparse blossom sprays, more on the lit side.
+        let placed = 0;
+        for (let n = 0; n < 200 && placed < 11; n++) {
+          const x = Math.round(14 + random() * 52), y = Math.round(8 + random() * 44);
+          if (get(x, y) !== 1 || get(x + 1, y + 1) !== 1 || get(x - 1, y - 1) !== 1) continue;
+          if (x > 48 && random() > .4) continue;
+          put(x, y, petal(2), 1); put(x - 1, y, petal(1), 1); put(x, y - 1, petal(3), 1);
+          put(x + 1, y, petal(1), 1); put(x, y + 1, petal(0), 1);
+          placed++;
+        }
+      }
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const c = color[y * W + x];
+      if (c) rect(pen, c, x, y, 1, 1);
     }
   });
 }
@@ -608,17 +757,61 @@ function InstancedBlocks({ blocks }: { blocks: BlockSpec[] }) {
   </instancedMesh>;
 }
 
-function Lamp({ art, height = .84 }: { art: Art; height?: number }) {
+// A small lantern hung from a short chain; `drop` is the chain length below the beam.
+function HangingLantern({ art, drop = .12 }: { art: Art; drop?: number }) {
   const metal = palette(art.css, 'metal')();
   const light = palette(art.css, 'light');
+  const body = -drop - .075;
   return <group>
-    <Block at={[0, height / 2, 0]} size={[.055, height, .055]} color={metal} />
-    <Block at={[0, height - .03, 0]} size={[.19, .045, .16]} color={metal} />
-    <mesh position-y={height + .075}><boxGeometry args={[.13, .17, .11]} /><meshBasicMaterial color={light(0)} /></mesh>
-    <Block at={[0, height + .18, 0]} size={[.2, .045, .17]} color={metal} />
-    <sprite position-y={height + .075} scale={[.53, .53, 1]}>
+    <Block at={[0, -drop / 2, 0]} size={[.014, drop, .014]} color={metal} />
+    <Block at={[0, -drop - .008, 0]} size={[.05, .016, .05]} color={metal} />
+    <Block at={[0, body + .05, 0]} size={[.105, .028, .1]} color={metal} />
+    <mesh position-y={body}><boxGeometry args={[.075, .095, .07]} /><meshBasicMaterial color={light(0)} /></mesh>
+    <Block at={[0, body - .058, 0]} size={[.09, .022, .085]} color={metal} />
+    <sprite position-y={body} scale={[.44, .44, 1]}>
       <spriteMaterial map={art.glow} transparent depthWrite={false} opacity={.68} />
     </sprite>
+  </group>;
+}
+
+// Wooden entrance arch over the fence gap (x 1..2). Posts sit on the fence line and
+// carry the lintel; a little shingled roof caps it and two lanterns hang inside.
+const GATE_POST = .5;
+const GATE_TOP = 1.0;
+function EntranceGate({ art }: { art: Art }) {
+  const blocks = useMemo<BlockSpec[]>(() => {
+    const bark = palette(art.css, 'bark');
+    const parts: BlockSpec[] = [];
+    for (const side of [-1, 1]) {
+      const x = side * GATE_POST;
+      parts.push(
+        { at: [x, .035, 0], size: [.15, .07, .15], color: bark(0) },
+        { at: [x, GATE_TOP / 2, 0], size: [.1, GATE_TOP, .1], color: bark(1) },
+        // Lit face strip so the post reads as round timber.
+        { at: [x - .03, GATE_TOP / 2 + .03, .051], size: [.025, GATE_TOP - .1, .002], color: bark(2) },
+        // Knee braces in the inner corners.
+        { at: [x - side * .085, GATE_TOP - .05, 0], size: [.07, .06, .08], color: bark(1) },
+        { at: [x - side * .135, GATE_TOP - .025, 0], size: [.05, .03, .07], color: bark(1) },
+        // Overhanging beam ends.
+        { at: [side * .64, GATE_TOP + .04, 0], size: [.05, .1, .14], color: bark(0) },
+      );
+    }
+    parts.push(
+      { at: [0, GATE_TOP + .04, 0], size: [1.24, .08, .12], color: bark(2) },
+      { at: [0, GATE_TOP + .065, .061], size: [1.2, .02, .002], color: bark(3) },
+      // Shingled roof: three stepped courses, darkest at the eaves.
+      { at: [0, GATE_TOP + .105, 0], size: [1.46, .05, .32], color: bark(0) },
+      { at: [0, GATE_TOP + .15, 0], size: [1.32, .045, .25], color: bark(1) },
+      { at: [0, GATE_TOP + .19, 0], size: [1.16, .04, .17], color: bark(0) },
+      { at: [0, GATE_TOP + .222, 0], size: [1.02, .03, .07], color: bark(2) },
+    );
+    return parts;
+  }, [art]);
+  return <group position={[1.5, 0, -.62]}>
+    <InstancedBlocks blocks={blocks} />
+    {[-1, 1].map((side) => <group key={side} position={[side * .3, GATE_TOP, 0]}>
+      <HangingLantern art={art} />
+    </group>)}
   </group>;
 }
 
@@ -808,12 +1001,7 @@ const Landscape = memo(function Landscape({ art, cellX, cellZ, maxX, maxZ, still
       <planeGeometry args={[40, 40]} /><meshLambertMaterial map={art.ground} />
     </mesh>
     {trees}{plants}<InstancedBlocks blocks={border} />
-    <group position={[1.51, 0, -.59]}>
-      <Lamp art={art} />
-      <group position-x={.46}><Lamp art={art} /></group>
-      <Block at={[.23, 1.13, 0]} size={[.78, .095, .14]} color={bark(2)} />
-      <Block at={[.23, 1.22, 0]} size={[.61, .08, .18]} color={bark(1)} />
-    </group>
+    <EntranceGate art={art} />
   </>;
 });
 
