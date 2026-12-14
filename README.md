@@ -131,3 +131,8 @@ En local, los valores de Supabase salen de `supabase status`. Para iniciar sesi�
 - [`docs/PLAN.md`](docs/PLAN.md): alcance, arquitectura y modelo de datos.
 - [`agent.md`](agent.md): reglas de desarrollo, tono, stack y flujo de git.
 - [`DESIGN.md`](DESIGN.md): paleta, tipografía y principios visuales.
+- [`docs/LEGAL.md`](docs/LEGAL.md): licencias, marca, contenido de usuarios y pendientes legales.
+
+## Licencia
+
+El código está bajo la [licencia MIT](LICENSE). El nombre "Aquí Yace", el logo y los íconos no están incluidos en esa licencia. Las dependencias y fuentes de terceros conservan sus propias licencias: ver [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

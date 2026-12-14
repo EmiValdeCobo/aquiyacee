@@ -393,7 +393,8 @@
     "note": "Hecho para las ideas que siguen esperando.",
     "policyNav": "Políticas",
     "privacy": "Privacidad",
-    "guidelines": "Normas de convivencia"
+    "guidelines": "Normas de convivencia",
+    "terms": "Términos de uso"
   },
   "Privacy": {
     "title": "Privacidad",
@@ -470,6 +471,51 @@
       "removal": {
         "title": "Eliminar un proyecto",
         "p1": "Puedes eliminar tu proyecto y sus mensajes al iniciar sesión con la cuenta de GitHub vinculada y elegir Eliminar en Mis tumbas. El contenido oculto por moderación deja de mostrarse públicamente."
+      }
+    }
+  },
+  "Terms": {
+    "title": "Términos de uso",
+    "description": "Las reglas para usar Aquí Yace y lo que podemos y no podemos prometer.",
+    "intro": "Al usar Aquí Yace aceptas estos términos. Son breves a propósito.",
+    "updated": "Última actualización: 13 de diciembre de 2026",
+    "contactLinkLabel": "Contacto para solicitudes de retiro",
+    "contactLink": "Repositorio y contacto del proyecto",
+    "sections": {
+      "service": {
+        "title": "Qué es Aquí Yace",
+        "p1": "Aquí Yace es un proyecto comunitario y gratuito donde se recuerdan proyectos de software abandonados y se dejan palabras de aliento. Se ofrece tal cual, sin costo y sin garantía de que siga en línea."
+      },
+      "content": {
+        "title": "Tu contenido",
+        "p1": "Conservas los derechos de lo que escribes. Al publicar un proyecto, mensaje o reacción, permites que Aquí Yace lo guarde, lo muestre y lo comparta dentro de la app y en sus tarjetas para compartir, mientras siga publicado.",
+        "p2": "Eres responsable de lo que publicas. Comparte solo información verdadera y que tengas derecho a compartir. No publiques el proyecto de otra persona como si fuera tuyo."
+      },
+      "conduct": {
+        "title": "Reglas de conducta",
+        "p1": "Sigue las normas de convivencia. Podemos ocultar o eliminar cualquier contenido, o limitar cualquier cuenta, que las incumpla o incumpla la ley, sin previo aviso."
+      },
+      "thirdParty": {
+        "title": "Proyectos y marcas de otros",
+        "p1": "Los proyectos pueden mencionar productos, empresas o marcas que pertenecen a otros. Se nombran solo para identificar el proyecto. Aquí Yace no está afiliado a ellos ni cuenta con su respaldo.",
+        "p2": "Los enlaces a repositorios y sitios web llevan a sitios que no controlamos. No somos responsables de su contenido."
+      },
+      "removal": {
+        "title": "Solicitudes de retiro",
+        "p1": "Si un proyecto, mensaje o nombre publicado aquí te concierne a ti o a tu trabajo y quieres que se retire, contáctanos mediante el repositorio de abajo. Lo revisaremos y, si la solicitud es razonable, lo retiraremos sin pedirte más justificación. Puedes eliminar tus propios proyectos cuando quieras desde Mis tumbas."
+      },
+      "code": {
+        "title": "Código fuente y marca",
+        "p1": "El código fuente es abierto bajo la licencia MIT. El nombre, el logo y los íconos de Aquí Yace no están incluidos en esa licencia y no pueden usarse para presentar otro servicio como si fuera este."
+      },
+      "warranty": {
+        "title": "Sin garantías",
+        "p1": "Aquí Yace se ofrece “tal cual” y “según disponibilidad”. No garantizamos que esté disponible, que no tenga errores ni que el contenido se conserve. Guarda tu propia copia de lo que sea importante.",
+        "p2": "En la medida en que la ley lo permita, las personas que operan Aquí Yace no son responsables de ningún daño derivado de su uso ni del contenido publicado por otros usuarios."
+      },
+      "changes": {
+        "title": "Cambios",
+        "p1": "Podemos actualizar estos términos. La fecha de arriba indica la versión más reciente. Seguir usando la app después de un cambio significa que aceptas los nuevos términos."
       }
     }
   }
