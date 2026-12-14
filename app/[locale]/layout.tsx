@@ -97,6 +97,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
             <nav className="footer-links" aria-label={t('policyNav')}>
               <Link href="/privacy">{t('privacy')}</Link>
               <Link href="/guidelines">{t('guidelines')}</Link>
+              <Link href="/terms">{t('terms')}</Link>
             </nav>
           </footer>
         </NextIntlClientProvider>

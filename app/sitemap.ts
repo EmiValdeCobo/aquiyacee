@@ -12,6 +12,7 @@ const publicPages = [
   { path: '/bury', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/guidelines', changeFrequency: 'yearly', priority: 0.4 },
   { path: '/privacy', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/terms', changeFrequency: 'yearly', priority: 0.3 },
 ] as const;
 
 function localizedEntries(path: string, changeFrequency: 'daily' | 'weekly' | 'monthly' | 'yearly', priority: number, lastModified?: string): MetadataRoute.Sitemap {
